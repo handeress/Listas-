@@ -7,6 +7,7 @@
 <title>Listas</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
+<script>(function(){var t='taupe';try{t=localStorage.getItem('listas_tema')||'taupe';}catch(e){}document.documentElement.dataset.tema=t;document.querySelector('meta[name=theme-color]').content=t==='claro'?'#f4f1ea':'#5a534a';})();</script>
 <style>
 :root{--papel:#f4f1ea;--hoja:#fffdf8;--tinta:#1d1b18;--gris:#6b655b;--linea:#e3ddd1;--acento:#c2410c;--ok:#15803d;--no:#b91c1c}
 *{box-sizing:border-box}
@@ -146,6 +147,36 @@ main{max-width:720px;margin:0 auto;padding:0 10px 110px}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;display:flex;gap:14px;align-items:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:92vw}
 #toast.on{opacity:1;pointer-events:auto}
 #toast button{color:#fdba74;font-weight:700}
+
+/* Tema taupe medio (por defecto). El claro queda en Ajustes. */
+html[data-tema="taupe"]{--papel:#5a534a;--hoja:#665f55;--tinta:#f1ebe1;--gris:#cfc5b7;--linea:#7a7266;--acento:#f4a26b;--ok:#8fd3a3;--no:#f19a8f;--oscuro:#3a342d;--hun:#4f4941;--hunTx:#7e766a;--hunOk:#6f8a72}
+html[data-tema="taupe"] .nombre::placeholder{color:#9a9184}
+html[data-tema="taupe"] .herr button.on{background:#6e5a4a}
+html[data-tema="taupe"] .tx{border-bottom-color:#7a7266}
+html[data-tema="taupe"] .fab,html[data-tema="taupe"] .btn.pri,html[data-tema="taupe"] .fab.cuad,html[data-tema="taupe"] #bInst{color:var(--oscuro)}
+html[data-tema="taupe"] .imgs .qi{color:var(--oscuro)}
+html[data-tema="taupe"] #toast{background:#2f2a25;color:var(--tinta)}
+html[data-tema="taupe"] .aviso{background:#6b5a35;border-color:#8a7444}
+html[data-tema="taupe"] .pop button:active,html[data-tema="taupe"] .pop button.on{background:#726a5f}
+html[data-tema="taupe"] .fondo{background:rgba(0,0,0,.4)}
+html[data-tema="taupe"] .sel.on .circ::after{background:var(--oscuro)}
+html[data-tema="taupe"] .tj{background:#665f55}
+html[data-tema="taupe"] .tj.osc{background:#726a5f}
+html[data-tema="taupe"] .tj-a .tx,html[data-tema="taupe"] .tj-sub{color:var(--tinta)}
+html[data-tema="taupe"] .tj-a .tx:placeholder-shown{border-bottom-color:#857c70}
+html[data-tema="taupe"] .tj-sub::placeholder{color:#a3998b}
+/* Hecho: fondo hundido (sombra interior suave), texto e íconos en taupe tenue, ✓ verde apagado */
+html[data-tema="taupe"] .it.hecho,html[data-tema="taupe"] .tj.hecho{background:var(--hun);box-shadow:inset 0 2px 5px rgba(0,0,0,.45)}
+html[data-tema="taupe"] .tj.hecho{box-shadow:inset 0 3px 8px rgba(0,0,0,.5)}
+html[data-tema="taupe"] .it.hecho>*:not(.ok),html[data-tema="taupe"] .tj.hecho .tj-a,html[data-tema="taupe"] .tj.hecho .no,html[data-tema="taupe"] .tj.hecho .tj-sub{opacity:1;color:var(--hunTx)}
+html[data-tema="taupe"] .it.hecho .tx,html[data-tema="taupe"] .tj.hecho .tx,html[data-tema="taupe"] .tj.hecho .tj-sub{color:var(--hunTx)}
+html[data-tema="taupe"] .it.hecho .tx{border-bottom-color:#61594f}
+html[data-tema="taupe"] .it.hecho svg,html[data-tema="taupe"] .tj.hecho .no svg,html[data-tema="taupe"] .tj.hecho .mas svg{color:var(--hunTx);opacity:1}
+html[data-tema="taupe"] .it.hecho .circ,html[data-tema="taupe"] .tj.hecho .circ{border-color:var(--hunTx)}
+html[data-tema="taupe"] .it.hecho .ok.on svg,html[data-tema="taupe"] .tj.hecho .ok.on svg{color:var(--hunOk);opacity:1}
+html[data-tema="taupe"] .it.hecho .cat,html[data-tema="taupe"] .tj.hecho .cat{opacity:.5}
+html[data-tema="taupe"] .it.hecho .num,html[data-tema="taupe"] .it.hecho .arr{color:var(--hunTx)}
+.temas{display:flex;gap:8px}.temas .btn.on{border-color:var(--acento);color:var(--acento)}
 </style>
 </head>
 <body>
@@ -158,7 +189,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fImg" accept="image/*" multiple hidden>
 <script>
 'use strict';
-const VERSION='1.14';
+const VERSION='1.15';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -653,6 +684,8 @@ function pintarAjustes(){
    <input class="campo" id="tokC" type="password" placeholder="${M.tokC?'Hay una llave guardada':'github_pat_…'}">
    <p><button class="btn pri" id="bTokC">Guardar</button></p>
    <p class="estado">Crear esta llave: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → nueva llave</a> → Only select repositories → Listas-compartidas → Contents: Read and write. Va dentro de los enlaces que compartes.</p>
+   <label>Tono de la app</label>
+   <div class="temas"><button class="btn ${tema()==='taupe'?'on':''}" data-t="taupe">Taupe medio</button><button class="btn ${tema()==='claro'?'on':''}" data-t="claro">Claro</button></div>
    <p><button class="btn" id="bSync">Sincronizar ahora</button> <button class="btn pri" id="bInst" style="background:var(--acento);border-color:var(--acento);${window.instEv?'':'display:none'}">Instalar en el celular</button></p>
    <p class="estado">Versión ${VERSION} · datos en ${GH.repo}/${GH.carpeta}${demo?' · modo de prueba':''}</p></div>`;
   ponerPunto();
@@ -660,10 +693,13 @@ function pintarAjustes(){
   $('#bBit').onclick=async()=>{const v=await llaveBitacora();if(!v)return toast('No encontré la llave de la Bitácora en este navegador');M.tok=v;M.shas={};guardar();toast('Llave de la Bitácora lista');sincronizar().then(pintarSuave);};
   $('#bTokC').onclick=()=>{const v=$('#tokC').value.trim();if(!v)return toast('Pega primero la llave');M.tokC=v;S.avisoC=false;guardar();toast('Llave para compartir guardada');pintar();};
   $('#bInst').onclick=async()=>{const ev=window.instEv;if(!ev)return toast('Este navegador no la ofrece ahora');ev.prompt();try{await ev.userChoice;}catch(_){}window.instEv=null;$('#bInst').style.display='none';};
+  document.querySelectorAll('.temas .btn').forEach(b=>b.onclick=()=>{ponerTema(b.dataset.t);pintar();});
   $('#bSync').onclick=()=>sincronizar().then(()=>{pintar();toast(estadoSync);});
 }
 
 /* ---------- Varios ---------- */
+const tema=()=>document.documentElement.dataset.tema||'taupe';
+function ponerTema(t){document.documentElement.dataset.tema=t;try{localStorage.setItem('listas_tema',t);}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='claro'?'#f4f1ea':'#5a534a';}
 function toast(t,acc,fn){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>`+(acc?`<button>${esc(acc)}</button>`:'');e.classList.add('on');
   if(acc)e.querySelector('button').onclick=()=>{e.classList.remove('on');fn();};clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),acc?5000:2400);}
 addEventListener('online',sincronizar);

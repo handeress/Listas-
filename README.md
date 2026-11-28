@@ -57,3 +57,5 @@ Subir `VERSION` en index.html y `CACHE` en sw.js en cada cambio. Para actualizar
 - 1.4 (24/11/2026): botón embudo (a la derecha de la barra): pendientes arriba, hechas y canceladas al final, automático mientras esté encendido; también en tableros.
 - 1.3 (24/11/2026): tableros de tarjetas por secciones; 40 íconos.
 - 1.2 (24/11/2026): hechas en taupe claro; al abrir la app entra a la última lista usada.
+
+- 1.15 (28-nov-2026): tono taupe medio por defecto (el claro queda en Ajustes → Tono de la app); filas y tarjetas hechas con fondo hundido, texto e íconos en taupe tenue y ✓ verde apagado.
