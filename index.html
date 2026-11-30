@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f1ea">
 <title>Listas</title>
+<script src="uso.js" data-app="listas" data-pantallas="pintarInicio:inicio,pintarLista:lista,pintarTablero:tablero,pintarAjustes:ajustes"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
 <script>(function(){var t='taupe';try{t=localStorage.getItem('listas_tema')||'taupe';}catch(e){}document.documentElement.dataset.tema=t;document.querySelector('meta[name=theme-color]').content=t==='claro'?'#f4f1ea':'#5a534a';})();</script>
@@ -189,7 +190,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fImg" accept="image/*" multiple hidden>
 <script>
 'use strict';
-const VERSION='1.15';
+const VERSION='1.16';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],

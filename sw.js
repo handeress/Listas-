@@ -1,6 +1,6 @@
 // Subir el número en cada cambio de la app para que el celular tome la versión nueva.
-const CACHE = 'listas-v16';
-const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'icono-192.png', 'icono-512.png'];
+const CACHE = 'listas-v17';
+const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'icono-192.png', 'icono-512.png', './uso.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
