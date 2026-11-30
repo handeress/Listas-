@@ -190,7 +190,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fImg" accept="image/*" multiple hidden>
 <script>
 'use strict';
-const VERSION='1.16';
+const VERSION='1.17';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -230,7 +230,12 @@ const demo=new URLSearchParams(location.search).has('demo');
 let L={};                       // listas por id
 let M={shas:{},pend:[],pendC:[],tok:'',tokC:''};  // meta local
 const S={estC:{},pleg:new Set((()=>{try{return JSON.parse(localStorage.getItem('listas_pleg')||'[]');}catch(e){return[];}})()),vista:'inicio',lista:null,q:'',sel:new Set(),modal:null,zoom:null,orden:{}};
-let estadoSync='', claseSync='', ocupado=false, tSync, tGuardar, repintar=false;
+let estadoSync='', claseSync='', ocupado=false, otraVez=false, tSync=null, tSyncHasta=0, tGuardar, repintar=false;
+/* Subidas agrupadas: los cambios se juntan y suben a lo sumo cada 20 s mientras se edita (6 s si la lista es
+   compartida), y siempre al guardar, al salir de la app o al ocultarla. La espera nunca se alarga con más cambios. */
+function programarSync(l,ms){const comp=l&&l.comp&&!l.comp.revocada;const espera=ms||(comp?6000:20000);const hasta=Date.now()+espera;
+  if(tSync&&hasta>=tSyncHasta)return;clearTimeout(tSync);tSyncHasta=hasta;tSync=setTimeout(()=>{tSync=null;sincronizar();},espera);}
+function syncYa(){if(!tSync)return;clearTimeout(tSync);tSync=null;sincronizar();}
 
 /* ---------- Almacenamiento local (IndexedDB) ---------- */
 let DB=null;
@@ -254,7 +259,7 @@ function tarjetas(l,sid,n){for(let i=0;i<n;i++){const it=nuevoItem(1e9+i);it.sec
 function ordenTab(l){renumerar(l,secs(l).flatMap(sc=>deSec(l,sc.id)));}
 function nuevoTablero(n){const l=nuevaLista('',0);l.tipo='tablero';const sc=nuevaSec(l,'');tarjetas(l,sc.id,n??4);return l;}
 function agregarVacios(l,n){let o=Math.max(-1,...items(l).map(x=>x.o))+1;for(let i=0;i<n;i++){const it=nuevoItem(o++);l.items[it.id]=it;}}
-function cambio(l){if(l.id===S.lista&&S.vista==='lista'&&!S.sucio){S.sucio=true;['bDesc','bGuar'].forEach(i=>{const b=document.getElementById(i);b&&b.classList.remove('apag');});}if(!l.recibida&&!M.pend.includes(l.id))M.pend.push(l.id);if(l.comp&&!l.comp.revocada&&!M.pendC.includes(l.id))M.pendC.push(l.id);guardar();clearTimeout(tSync);tSync=setTimeout(sincronizar,2500);ponerPunto();}
+function cambio(l){if(l.id===S.lista&&S.vista==='lista'&&!S.sucio){S.sucio=true;['bDesc','bGuar'].forEach(i=>{const b=document.getElementById(i);b&&b.classList.remove('apag');});}if(!l.recibida&&!M.pend.includes(l.id))M.pend.push(l.id);if(l.comp&&!l.comp.revocada&&!M.pendC.includes(l.id))M.pendC.push(l.id);guardar();programarSync(l);ponerPunto();}
 function tocar(l,it){it.t=Date.now();cambio(l);}
 function renumerar(l,orden){orden.forEach((it,i)=>{if(it.o!==i){it.o=i;it.t=Date.now();}});}
 function pendientes(l){return items(l).filter(it=>lleno(it)&&!it.est).length;}
@@ -302,7 +307,8 @@ const paraRepo=l=>{const c=Object.assign({},l);delete c.recibida;c.version=VERSI
 
 /* ---------- Sincronización ---------- */
 async function sincronizar(){
-  if(demo||ocupado)return;
+  if(demo)return;
+  if(ocupado){otraVez=true;return;}
   if(!navigator.onLine){estadoSync='Sin señal: todo queda guardado en el aparato.';claseSync='pend';ponerPunto();return;}
   ocupado=true; let err='';
   try{ if(M.tok)await syncPropias(); }catch(e){err='Listas propias: '+e.message;}
@@ -312,6 +318,7 @@ async function sincronizar(){
   else if(!M.tok&&!Object.values(L).some(l=>l.comp)){estadoSync='Sin llave: las listas quedan solo en este aparato.';claseSync='';}
   else{estadoSync='Al día · '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});claseSync=(M.pend.length||M.pendC.length)?'pend':'ok';}
   ponerPunto(); pintarSuave();
+  if(otraVez){otraVez=false;programarSync(null,3000);}
 }
 async function syncPropias(){
   const C=GH.carpeta, r=await api(GH,M.tok,C);
@@ -541,7 +548,7 @@ function ordenar(l,c){
 
 
 /* Guardar: sincroniza ya y vuelve al inicio. Descartar: deja la lista como estaba al abrirla. */
-function guardarLista(){S.sucio=false;S.snapId=null;clearTimeout(tSync);sincronizar();if(S.vista==='lista'&&!(L[S.lista]&&L[S.lista].recibida))history.back();toast('Guardado');pintar();}
+function guardarLista(){S.sucio=false;S.snapId=null;clearTimeout(tSync);tSync=null;sincronizar();if(S.vista==='lista'&&!(L[S.lista]&&L[S.lista].recibida))history.back();toast('Guardado');pintar();}
 function descartar(){const l=L[S.lista];const quedarse=l&&l.recibida;if(!l||!S.sucio)return quedarse?undefined:history.back();const ahora=Date.now(),sn=S.snap;
   if(S.nueva&&!quedarse){l.borrada=true;l.t=ahora;}
   else{for(const id of Object.keys(l.items))if(!sn.items[id]){delete l.items[id];l.quit=l.quit||{};l.quit[id]=ahora;}
@@ -704,7 +711,8 @@ function ponerTema(t){document.documentElement.dataset.tema=t;try{localStorage.s
 function toast(t,acc,fn){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>`+(acc?`<button>${esc(acc)}</button>`:'');e.classList.add('on');
   if(acc)e.querySelector('button').onclick=()=>{e.classList.remove('on');fn();};clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),acc?5000:2400);}
 addEventListener('online',sincronizar);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar();else syncYa();});
+addEventListener('pagehide',syncYa);
 setInterval(()=>{if(document.visibilityState==='visible'&&Object.values(L).some(l=>l.comp&&!l.comp.revocada))sincronizar();},8000);
 addEventListener('hashchange',async()=>{if(/^#u=/.test(location.hash)){await abrirEnlace();pintar();sincronizar();}});
 
