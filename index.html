@@ -74,6 +74,13 @@ main{max-width:720px;margin:0 auto;padding:0 10px 110px}
 .no.on svg{opacity:1;color:var(--no);transform:scale(1.3)}
 .mas svg{width:22px;height:22px;opacity:.25;color:var(--gris)}
 .mas.on svg{opacity:1;color:var(--acento)}
+/* 1.19: ítem con nota o fotos: círculo lleno en acento con líneas, y número de fotos; se ve igual en filas hechas */
+.mas{position:relative}
+.mas.on .notaI{width:26px;height:26px;opacity:1!important;color:#c2410c!important}
+.mas .nfot{position:absolute;top:0;right:-2px;min-width:16px;height:16px;padding:0 3px;border-radius:8px;background:#1d1b18;color:#fff;font-size:11px;line-height:16px;font-weight:700;text-align:center}
+.it.hecho>.mas.on,.tj.hecho .tj-a .mas.on{opacity:1!important}
+html[data-tema="taupe"] .it.hecho .mas.on .notaI,html[data-tema="taupe"] .tj.hecho .mas.on .notaI{color:#e8743b!important}
+html[data-tema="taupe"] .mas.on .notaI{color:#e8743b!important}
 .pie-l{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:14px 2px}
 .btn{background:var(--hoja);border:1px solid var(--linea);border-radius:12px;min-height:46px;padding:0 16px;display:inline-flex;gap:8px;align-items:center;font-weight:600}
 .btn.pri{background:var(--tinta);color:#fff;border-color:var(--tinta)}
@@ -190,7 +197,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fImg" accept="image/*" multiple hidden>
 <script>
 'use strict';
-const VERSION='1.18';
+const VERSION='1.19';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -205,6 +212,7 @@ const SVG={
   casa:'<svg viewBox="0 0 24 24" width="24" height="24"><path d="M3.5 11L12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
   ok:'<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   no:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+  nota:'<svg class="notaI" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7.5 8.5h9M7.5 12h9M7.5 15.5h5.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
   mas:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
   masG:'<svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>',
   borrar:'<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -248,6 +256,7 @@ function guardar(){if(demo)return;clearTimeout(tGuardar);tGuardar=setTimeout(()=
 /* ---------- Modelo ---------- */
 const items=l=>Object.values(l.items||{}).sort((a,b)=>a.o-b.o);
 const lleno=it=>!!(it.txt||'').trim();
+const btnNota=it=>{if(!conNota(it))return `<button class="mas" data-a="nota" aria-label="Nota">${SVG.mas}</button>`;const f=((it.nota||{}).imgs||[]).length;return `<button class="mas on" data-a="nota" aria-label="Ver nota${f?' y '+f+' foto'+(f>1?'s':''):''}">${SVG.nota}${f?`<span class="nfot">${f}</span>`:''}</button>`;};
 const conNota=it=>!!(it.nota&&((it.nota.txt||'').trim()||(it.nota.imgs||[]).length));
 function nuevoItem(o){return{id:nid(),txt:'',cat:'',est:'',nota:null,o,t:Date.now()};}
 function nuevaLista(nombre,n){const l={id:nid(),nombre:nombre||'',t:Date.now(),creada:new Date().toISOString(),items:{},quit:{}};for(let i=0;i<(n??10);i++){const it=nuevoItem(i);l.items[it.id]=it;}L[l.id]=l;return l;}
@@ -435,7 +444,7 @@ function pintarLista(l){
       <textarea class="tx" rows="1" data-a="tx" enterkeyhint="next">${esc(it.txt)}</textarea>
       <button class="ok${it.est==='hecho'?' on':''}" data-a="hecho" aria-label="Hecho">${SVG.ok}</button>
       <button class="no${it.est==='cancelado'?' on':''}" data-a="cancelado" aria-label="Cancelado">${SVG.no}</button>
-      <button class="mas${conNota(it)?' on':''}" data-a="nota" aria-label="Nota">${SVG.mas}</button>
+      ${btnNota(it)}
       ${q?'<span></span>':`<span class="arr" aria-label="Arrastrar para mover">${SVG.arr}</span>`}</div>`;}
   if(q&&!vis.length)h+=`<div class="vacio">Nada con esa búsqueda.</div>`;
   h+=`<div class="pie-l"><button class="btn" id="bMas10" aria-label="Agregar filas">${SVG.masG.replace(/30/g,'20')}${l.recibida?'':' 10'}</button><span style="flex:1"></span><button class="btn" id="bCopiar" aria-label="Copiar lista">${SVG.copiar}</button><button class="btn" id="bComp" aria-label="Compartir">${SVG.comp}${l.comp&&!l.comp.revocada?estadoComp(l,'compartida'):''}</button></div>`;
@@ -460,7 +469,7 @@ function pintarTablero(l){
   const q=S.q.trim().toLowerCase(), ns=S.sel.size;
   const coincide=it=>lleno(it)&&((it.txt||'')+' '+(it.sub||'')+' '+((it.nota||{}).txt||'')).toLowerCase().includes(q);
   const tarjeta=(it,i)=>`<div class="tj ${it.est}${(Math.floor(i/2)+i)%2?' osc':''}" data-i="${esc(it.id)}">
-    <div class="tj-a"><textarea class="tx" rows="1" data-a="tx" enterkeyhint="next" placeholder=" ">${esc(it.txt)}</textarea><button class="mas${conNota(it)?' on':''}" data-a="nota" aria-label="Nota">${SVG.mas}</button><button class="sel${S.sel.has(it.id)?' on':''}" data-a="sel" aria-label="Seleccionar"><span class="circ"></span></button></div>
+    <div class="tj-a"><textarea class="tx" rows="1" data-a="tx" enterkeyhint="next" placeholder=" ">${esc(it.txt)}</textarea>${btnNota(it)}<button class="sel${S.sel.has(it.id)?' on':''}" data-a="sel" aria-label="Seleccionar"><span class="circ"></span></button></div>
     <div class="tj-m"><button class="cat" data-a="cat" aria-label="Ícono">${it.cat?`<span>${it.cat}</span>`:'<i class="hueco"></i>'}</button>
     <div class="tj-v"><button class="ok${it.est==='hecho'?' on':''}" data-a="hecho" aria-label="Hecha">${SVG.ok}</button><button class="no${it.est==='cancelado'?' on':''}" data-a="cancelado" aria-label="Cancelada">${SVG.no}</button></div></div>
     <input class="tj-sub" data-sub value="${esc(it.sub||'')}" placeholder="detalle" enterkeyhint="next"></div>`;
