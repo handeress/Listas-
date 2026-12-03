@@ -62,3 +62,4 @@ Subir `VERSION` en index.html y `CACHE` en sw.js en cada cambio. Para actualizar
 
 ## 1.17 (30-nov-2026) · Subidas agrupadas
 Los cambios ya no suben uno por uno (2,5 s después de cada toque): se juntan y suben a lo sumo cada 20 s mientras se edita (6 s si la lista es compartida), y de una al tocar Guardar, al salir de la app o al ocultarla. La espera no se alarga con más cambios. Si llega un cambio mientras se está subiendo, se vuelve a subir 3 s después. Probado: 10 cambios en 12 s → 1 subida (antes ~10).
+- 1.18 (03/12/2026): el ‹ de arriba pasa a ser botón Inicio (casita) en listas y Ajustes: va directo al inicio sin depender del historial del navegador (en el PC se salía de la página). El ✓ guarda y lleva al inicio; el ✕ descarta y lleva al inicio. El atrás del celular sigue igual.

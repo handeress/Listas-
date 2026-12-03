@@ -190,7 +190,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fImg" accept="image/*" multiple hidden>
 <script>
 'use strict';
-const VERSION='1.17';
+const VERSION='1.18';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -202,6 +202,7 @@ const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩',
   ['🧴','Aseo'],['🧻','Papel'],['🥫','Enlatados'],['🍼','Bebé'],['🐶','Mascota'],
   ['📱','Celular'],['🔌','Cargador'],['⛺','Camping'],['🧊','Nevera'],['🗺️','Mapa']];
 const SVG={
+  casa:'<svg viewBox="0 0 24 24" width="24" height="24"><path d="M3.5 11L12 4l8.5 7M6 9.5V20h4.5v-5.5h3V20H18V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
   ok:'<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   no:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   mas:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v10M7 12h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
@@ -367,6 +368,8 @@ function syncHist(){const L2=nivel(),n=(history.state&&history.state.n)||0;if(L2
 addEventListener('popstate',e=>{const n=(e.state&&e.state.n)||0;
   while(nivel()>n){ if(S.zoom)S.zoom=null; else if(S.modal){ if(S.modal.tipo==='nota')guardarNota(); S.modal=null; } else {S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;} }
   pintar();});
+/* Inicio directo (no depende del historial del navegador: en el PC el atrás de página se salía de la app). */
+function irInicio(){S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;S.modal=null;S.zoom=null;history.replaceState({n:0},'');scrollTo(0,0);pintar();}
 function lugar(){try{if(S.vista==='lista'&&S.lista)localStorage.setItem('listas_ultima',S.lista);}catch(e){}}
 function pintarSuave(){const a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&a.type!=='file'){repintar=true;return;}pintar();}
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(repintar&&!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))){repintar=false;pintar();}},50));
@@ -377,12 +380,12 @@ function pintar(){
   if(S.vista==='ajustes')pintarAjustes(); else if(S.vista==='lista')(esTab(L[S.lista])?pintarTablero:pintarLista)(L[S.lista]); else pintarInicio();
   pintarCapa(); ponerPunto();
 }
-function barraArriba(atras,ph){$('#top').innerHTML=(atras?`<button class="ic" id="bAtras" aria-label="Atrás">‹</button>`:'')
+function barraArriba(atras,ph){$('#top').innerHTML=(atras?`<button class="ic" id="bAtras" aria-label="Inicio" title="Inicio">${SVG.casa}</button>`:'')
   +`<input class="buscar" id="q" type="search" placeholder="${ph}" value="${esc(S.q)}" autocomplete="off">`
   +(atras?`<button class="ic x${S.sucio?'':' apag'}" id="bDesc" aria-label="Descartar">${SVG.xG.replace(/28/g,'24')}</button><button class="ic v${S.sucio?'':' apag'}" id="bGuar" aria-label="Guardar">${SVG.okG.replace(/30/g,'26')}</button>`:'')
   +`<button class="ic engr" id="bAj" aria-label="Ajustes">${SVG.engr}</button>`;
   const bd=$('#bDesc');if(bd){bd.onclick=descartar;$('#bGuar').onclick=guardarLista;}
-  const b=$('#bAtras');if(b)b.onclick=()=>history.back();
+  const b=$('#bAtras');if(b)b.onclick=irInicio;
   $('#bAj').onclick=()=>{S.vista='ajustes';pintar();};
   const q=$('#q');q.oninput=()=>{S.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{const p=q.selectionStart;pintar();const n=$('#q');n.focus();try{n.setSelectionRange(p,p);}catch(e){}},250);};}
 
@@ -548,15 +551,15 @@ function ordenar(l,c){
 
 
 /* Guardar: sincroniza ya y vuelve al inicio. Descartar: deja la lista como estaba al abrirla. */
-function guardarLista(){S.sucio=false;S.snapId=null;clearTimeout(tSync);tSync=null;sincronizar();if(S.vista==='lista'&&!(L[S.lista]&&L[S.lista].recibida))history.back();toast('Guardado');pintar();}
-function descartar(){const l=L[S.lista];const quedarse=l&&l.recibida;if(!l||!S.sucio)return quedarse?undefined:history.back();const ahora=Date.now(),sn=S.snap;
+function guardarLista(){S.sucio=false;S.snapId=null;clearTimeout(tSync);tSync=null;sincronizar();toast('Guardado');if(S.vista==='lista'&&!(L[S.lista]&&L[S.lista].recibida))irInicio();else pintar();}
+function descartar(){const l=L[S.lista];const quedarse=l&&l.recibida;if(!l||!S.sucio)return quedarse?undefined:irInicio();const ahora=Date.now(),sn=S.snap;
   if(S.nueva&&!quedarse){l.borrada=true;l.t=ahora;}
   else{for(const id of Object.keys(l.items))if(!sn.items[id]){delete l.items[id];l.quit=l.quit||{};l.quit[id]=ahora;}
     for(const[id,it]of Object.entries(sn.items)){l.items[id]=Object.assign({},it,{t:ahora});if(l.quit)delete l.quit[id];}
     if(l.nombre!==sn.nombre){l.nombre=sn.nombre;l.t=ahora;}
     if(sn.secs){for(const id of Object.keys(l.secs||{}))if(!sn.secs[id]){delete l.secs[id];l.quit[id]=ahora;}
       for(const[id,sc]of Object.entries(sn.secs)){l.secs[id]=Object.assign({},sc,{t:ahora});delete l.quit[id];}}}
-  S.sucio=false;S.snapId=null;cambio(l);S.sucio=false;if(quedarse)pintar();else history.back();toast('Cambios descartados');}
+  S.sucio=false;S.snapId=null;cambio(l);S.sucio=false;toast('Cambios descartados');if(quedarse)pintar();else irInicio();}
 
 function tomarFoto(l){if(S.snapId!==l.id){S.snapId=l.id;S.snap=JSON.parse(JSON.stringify({nombre:l.nombre,items:l.items,secs:l.secs||null}));S.sucio=false;S.nueva=!items(l).some(lleno)&&!l.nombre;}}
 /* ---------- Ventanas ---------- */
@@ -681,7 +684,7 @@ async function abrirEnlace(){const m=location.hash.match(/^#u=([\w-]+)\.([\w-]+)
 
 /* ---------- Ajustes ---------- */
 function pintarAjustes(){
-  $('#top').innerHTML=`<button class="ic" id="bAtras">‹</button><span style="flex:1"></span>`;$('#bAtras').onclick=()=>history.back();
+  $('#top').innerHTML=`<button class="ic" id="bAtras" aria-label="Inicio" title="Inicio">${SVG.casa}</button><span style="flex:1"></span>`;$('#bAtras').onclick=irInicio;
   $('#main').innerHTML=`<div class="aj">
    ${S.avisoC?`<div class="aviso">Para compartir listas hace falta la llave para compartir (abajo). Se crea una sola vez.</div>`:''}
    <div class="estado">${esc(estadoSync||'')}</div>
