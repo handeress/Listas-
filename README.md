@@ -62,6 +62,7 @@ Subir `VERSION` en index.html y `CACHE` en sw.js en cada cambio. Para actualizar
 
 ## 1.17 (30-nov-2026) · Subidas agrupadas
 Los cambios ya no suben uno por uno (2,5 s después de cada toque): se juntan y suben a lo sumo cada 20 s mientras se edita (6 s si la lista es compartida), y de una al tocar Guardar, al salir de la app o al ocultarla. La espera no se alarga con más cambios. Si llega un cambio mientras se está subiendo, se vuelve a subir 3 s después. Probado: 10 cambios en 12 s → 1 subida (antes ~10).
+- 1.21 (04/12/2026): al compartir se envía solo el enlace (antes iba «Lista …: » delante y al copiarlo y pegarlo en el navegador no abría); aviso si abres el enlace de una lista tuya; aviso visible si quien recibe no puede cargar la lista.
 - 1.20 (04/12/2026): botón de cámara junto al ⊕ en cada fila y tarjeta (abre la cámara y la foto queda en la nota de esa tarea); flechas ‹ › en la nota para pasar a la tarea anterior o siguiente sin cerrarla (guarda al pasar).
 - 1.19 (03/12/2026): los ítems con nota o fotos muestran el botón de nota como círculo naranja lleno con líneas, con el número de fotos encima; se ve igual en filas hechas (antes el ⊕ quedaba apagado y no se notaba que había nota).
 - 1.18 (03/12/2026): el ‹ de arriba pasa a ser botón Inicio (casita) en listas y Ajustes: va directo al inicio sin depender del historial del navegador (en el PC se salía de la página). El ✓ guarda y lleva al inicio; el ✕ descarta y lleva al inicio. El atrás del celular sigue igual.

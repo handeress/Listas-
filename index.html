@@ -202,7 +202,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.20';
+const VERSION='1.21';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -441,7 +441,8 @@ function pintarLista(l){
   let vis=items(l); if(q)vis=vis.filter(it=>lleno(it)&&((it.txt||'')+' '+((it.nota||{}).txt||'')).toLowerCase().includes(q));
   const ns=S.sel.size, o=S.orden[l.id]||{};
   const fl=c=>`<button class="${o.c===c?'on':''}${c==='txt'?' izq':''}" data-or="${c}" aria-label="Ordenar"><span style="display:block;transform:rotate(${o.c===c&&o.d<0?180:0}deg)">${SVG.flecha}</span></button>`;
-  let h=(l.recibida?'':`<input class="nombre" id="nombre" value="${esc(l.nombre)}" placeholder="Nombre de la lista">`)
+  const eC=l.recibida&&S.estC[l.id]&&S.estC[l.id].err;
+  let h=(eC?`<div class="aviso">No se pudo abrir la lista compartida: ${esc(eC)}. Revisa la señal o pide el enlace otra vez.</div>`:'')+(l.recibida?'':`<input class="nombre" id="nombre" value="${esc(l.nombre)}" placeholder="Nombre de la lista">`)
    +(l.recibida?'':`<div class="herr"><button data-h="borrar" class="${ns?'':'apag'}" aria-label="Borrar">${SVG.borrar}</button><button data-h="mover" class="${ns?'':'apag'}" aria-label="Mover a otra lista">${SVG.mover}</button><span class="sep"></span><button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button></div>`)
    +`<div class="g orden${l.recibida?' sincat grande':''}">${fl('num')}<button data-or="sel" aria-label="Seleccionar todo"><span class="circ" style="width:16px;height:16px;border-width:1.5px;${ns&&ns===items(l).filter(lleno).length?'background:var(--acento);border-color:var(--acento)':''}"></span></button>${l.recibida?'':fl('cat')}${fl('txt')}${fl('hecho')}${fl('cancelado')}<span></span><span></span></div>`;
   for(const it of vis){const sel=S.sel.has(it.id);
@@ -677,6 +678,9 @@ function comprimir(file){return new Promise(res=>{const u=URL.createObjectURL(fi
 
 /* ---------- Compartir ---------- */
 function enlace(c){return location.origin+location.pathname+'#u='+c.id+'.'+c.key+'.'+c.tok;}
+/* 1.21: el enlace compartido va solo (sin «Lista …:» delante), para que «Copiar» dé un enlace que se pueda pegar en el navegador. */
+async function enviarEnlace(l){const u=enlace(l.comp);try{if(navigator.share){await navigator.share({title:'Lista «'+(l.nombre||'Lista')+'»',url:u});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(u);toast('Enlace copiado: pégalo en WhatsApp');}catch(e){open('https://wa.me/?text='+encodeURIComponent(u),'_blank');}}
 async function enviar(titulo,texto){try{if(navigator.share){await navigator.share({title:titulo,text:texto});return;}}catch(e){if(e&&e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(texto);toast('Copiado: pégalo en WhatsApp');}catch(e){open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');}}
 const lineaTxt=it=>(it.est==='hecho'?'✓ ':it.est==='cancelado'?'✗ ':'○ ')+(it.cat?it.cat+' ':'')+it.txt+(it.sub?' ('+it.sub+')':'')+(it.nota&&it.nota.txt?' — '+it.nota.txt.replace(/\n/g,' '):'');
@@ -688,7 +692,7 @@ async function copiarLista(l){const sel=items(l).filter(it=>lleno(it)&&S.sel.has
 function textoLista(l){if(esTab(l))return (l.nombre||'Tablero')+'\n'+secs(l).map(sc=>'\n'+(sc.nombre||'Sección').toUpperCase()+'\n'+deSec(l,sc.id).filter(lleno).map(lineaTxt).join('\n')).join('\n');return (l.nombre||'Lista')+'\n'+items(l).filter(lleno).map(it=>(it.est==='hecho'?'✓ ':it.est==='cancelado'?'✗ ':'○ ')+(it.cat?it.cat+' ':'')+it.txt+(it.nota&&it.nota.txt?' — '+it.nota.txt.replace(/\n/g,' '):'')).join('\n');}
 async function compartir(l,op){
   if(op==='copia'){S.modal=null;pintar();return enviar(l.nombre,textoLista(l));}
-  if(op==='enlace'){S.modal=null;pintar();return enviar(l.nombre,'Lista «'+(l.nombre||'Lista')+'»: '+enlace(l.comp));}
+  if(op==='enlace'){S.modal=null;pintar();return enviarEnlace(l);}
   if(op==='dejar'){const c=l.comp;
     if(!l.recibida){try{const d=await leer(GC,c.tok,GC.carpeta+'/'+c.id+'.json');await escribir(GC,c.tok,GC.carpeta+'/'+c.id+'.json',{revocada:true},d.sha,'Deja de compartir');}catch(e){return toast('Sin conexión: inténtalo con señal');}}
     const fue=l.recibida;l.comp=null;l.t=Date.now();l.recibida=false;M.pendC=M.pendC.filter(x=>x!==l.id);cambio(l);S.modal=null;pintar();return toast(fue?'Saliste de la lista compartida':'Ya no se comparte');}
@@ -700,11 +704,12 @@ async function compartir(l,op){
     l.comp={id:nid()+nid(),key,tok:M.tokC,mia:true};l.t=Date.now();
     try{await escribir(GC,M.tokC,GC.carpeta+'/'+l.comp.id+'.json',await cifrar(key,paraCompartir(l)),undefined,'Lista compartida');}
     catch(e){l.comp=null;return toast('No se pudo compartir: '+e.message);}
-    cambio(l);await iput('L',L);await iput('M',M);S.estC[l.id]={t:Date.now()};S.modal=null;pintar();enviar(l.nombre,'Lista «'+(l.nombre||'Lista')+'»: '+enlace(l.comp));}
+    cambio(l);await iput('L',L);await iput('M',M);S.estC[l.id]={t:Date.now()};S.modal=null;pintar();enviarEnlace(l);}
 }
-async function abrirEnlace(){const m=location.hash.match(/^#u=([\w-]+)\.([\w-]+)\.([\w]+)$/);if(!m)return;
+async function abrirEnlace(){const m=decodeURIComponent(location.hash).match(/^#u=([\w-]+)\.([\w-]+)\.(\w+)/);if(!m){if(/^#u=/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search);toast('Ese enlace llegó cortado: pide que lo envíen otra vez');}return;}
   history.replaceState(null,'',location.pathname+location.search);
   const[_,id,key,tok]=m; let l=Object.values(L).find(x=>x.comp&&x.comp.id===id);
+  if(l&&!l.recibida)setTimeout(()=>toast('Esta lista es tuya: el enlace es para la otra persona'),300);
   if(!l){l={id:'r-'+id.slice(0,12),nombre:'Cargando…',t:0,creada:new Date().toISOString(),items:{},quit:{},recibida:true,comp:{id,key,tok,mia:false}};L[l.id]=l;guardar();}
   S.vista='lista';S.lista=l.id;}
 
@@ -743,7 +748,7 @@ addEventListener('online',sincronizar);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar();else syncYa();});
 addEventListener('pagehide',syncYa);
 setInterval(()=>{if(document.visibilityState==='visible'&&Object.values(L).some(l=>l.comp&&!l.comp.revocada))sincronizar();},8000);
-addEventListener('hashchange',async()=>{if(/^#u=/.test(location.hash)){await abrirEnlace();pintar();sincronizar();}});
+addEventListener('hashchange',async()=>{if(/^#u=/.test(decodeURIComponent(location.hash))){await abrirEnlace();pintar();sincronizar();}});
 
 function datosDemo(){const a=nuevaLista('Viaje de campo',0);let o=0;
   for(const[c,t,e]of[['⭐','Protector solar',''],['👕','Botas',''],['🔧','Brújula','hecho'],['🍳','Snacks',''],['📄','Mapa','cancelado'],['⚡','Linterna','hecho'],['❗','Botiquín',''],['','Botella de agua','']]){const it=nuevoItem(o++);it.cat=c;it.txt=t;it.est=e;a.items[it.id]=it;}
