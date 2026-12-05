@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f4f1ea">
 <title>Listas</title>
 <script src="uso.js" data-app="listas" data-pantallas="pintarInicio:inicio,pintarLista:lista,pintarTablero:tablero,pintarAjustes:ajustes"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
-<script>(function(){var t='taupe';try{t=localStorage.getItem('listas_tema')||'taupe';}catch(e){}document.documentElement.dataset.tema=t;document.querySelector('meta[name=theme-color]').content=t==='claro'?'#f4f1ea':'#5a534a';})();</script>
+<script>(function(){var t='taupe';try{t=localStorage.getItem('listas_tema')||localStorage.getItem('listas_tema_auto')||'taupe';}catch(e){}document.documentElement.dataset.tema=t;document.querySelector('meta[name=theme-color]').content=t==='claro'?'#f4f1ea':'#5a534a';})();</script>
 <style>
 :root{--papel:#f4f1ea;--hoja:#fffdf8;--tinta:#1d1b18;--gris:#6b655b;--linea:#e3ddd1;--acento:#c2410c;--ok:#15803d;--no:#b91c1c}
 *{box-sizing:border-box}
@@ -145,7 +145,7 @@ html[data-tema="taupe"] .mas.on .notaI{color:#e8743b!important}
 .pop button{width:48px;height:48px;font-size:25px;border-radius:10px;display:grid;place-items:center}
 .pop button:active,.pop button.on{background:#f1ebe0}
 .pop .quitar{font-size:13px;color:var(--gris)}
-.hojaV{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:88vh;background:var(--hoja);border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);max-width:720px;margin:0 auto}
+.hojaV{position:fixed;z-index:21;left:0;right:0;bottom:var(--tecl,0px);max-height:calc(var(--vvh,100vh)*.88);background:var(--hoja);border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);max-width:720px;margin:0 auto}
 .hojaV .cab{display:flex;align-items:center;justify-content:space-between;padding:6px 6px;border-bottom:1px solid var(--linea)}
 .hojaV .cab .ic{width:52px;height:52px;display:grid;place-items:center}
 .hojaV .cab .ic.x{color:var(--no)} .hojaV .cab .ic.v{color:var(--ok)}
@@ -216,7 +216,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.22';
+const VERSION='1.23';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -478,12 +478,11 @@ function pintarLista(l){
   const h0=nav?'<div class="aviso">Estás dentro del navegador de otra app: lo que hagas se puede perder al cerrarla. Abre este enlace en Chrome.</div>':'';
   let h=h0+(eC?`<div class="aviso">No se pudo abrir la lista compartida: ${esc(eC)}. Revisa la señal o pide el enlace otra vez.</div>`:'')+(l.recibida?'':`<input class="nombre" id="nombre" value="${esc(l.nombre)}" placeholder="Nombre de la lista">`)
    +barraHerr(l)
-   +`<div class="g orden${l.recibida?' sincat grande':''}">${fl('num')}<button data-or="sel" aria-label="Seleccionar todo"><span class="circ" style="width:16px;height:16px;border-width:1.5px;${ns&&ns===items(l).filter(lleno).length?'background:var(--acento);border-color:var(--acento)':''}"></span></button>${l.recibida?'':fl('cat')}${fl('txt')}${fl('hecho')}${fl('cancelado')}<span></span><span></span></div>`;
+   +`<div class="g orden sincat${l.recibida?' grande':''}">${fl('num')}<button data-or="sel" aria-label="Seleccionar todo"><span class="circ" style="width:16px;height:16px;border-width:1.5px;${ns&&ns===items(l).filter(lleno).length?'background:var(--acento);border-color:var(--acento)':''}"></span></button>${fl('txt')}${fl('hecho')}${fl('cancelado')}<span></span><span></span></div>`;
   for(const it of vis){const sel=S.sel.has(it.id),ed=puedeTexto(l,it),et=etiq(l,it);
-    h+=`<div class="g it ${it.est}${l.recibida?' sincat':''}${S.flash.has(it.id)?' flash':''}" data-i="${esc(it.id)}">
+    h+=`<div class="g it sincat ${it.est}${S.flash.has(it.id)?' flash':''}" data-i="${esc(it.id)}">
       <span class="num">${lleno(it)&&it.n?it.n:''}${et?`<small>${et}</small>`:''}</span>
       <button class="sel${sel?' on':''}" data-a="sel" aria-label="Seleccionar"><span class="circ"></span></button>
-      ${l.recibida?'':`<button class="cat" data-a="cat" aria-label="Categoría">${it.cat?`<span>${it.cat}</span>`:'<i class="hueco"></i>'}</button>`}
       <textarea class="tx${ed?'':' bloq'}" rows="1" data-a="tx" enterkeyhint="next"${ed&&!ns?'':' readonly'}>${esc(it.txt)}</textarea>
       <button class="ok${it.est==='hecho'?' on':''}" data-a="hecho" aria-label="Hecho">${SVG.ok}</button>
       <button class="no${it.est==='cancelado'?' on':''}" data-a="cancelado" aria-label="Cancelado">${SVG.no}</button>
@@ -808,14 +807,20 @@ function pintarAjustes(){
 
 /* ---------- Varios ---------- */
 const tema=()=>document.documentElement.dataset.tema||'taupe';
+/* 1.23: quien solo recibe listas (no tiene listas propias) ve el tema claro, salvo que elija otro en Ajustes. */
+function temaAuto(){let guardado=null;try{guardado=localStorage.getItem('listas_tema');}catch(e){}if(guardado)return;
+  const ls=Object.values(L).filter(l=>!l.borrada);const t=ls.length&&ls.every(l=>l.recibida)?'claro':'taupe';
+  document.documentElement.dataset.tema=t;try{localStorage.setItem('listas_tema_auto',t);}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='claro'?'#f4f1ea':'#5a534a';}
 function ponerTema(t){document.documentElement.dataset.tema=t;try{localStorage.setItem('listas_tema',t);}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='claro'?'#f4f1ea':'#5a534a';}
 function toast(t,acc,fn){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>`+(acc?`<button>${esc(acc)}</button>`:'');e.classList.add('on');
   if(acc)e.querySelector('button').onclick=()=>{e.classList.remove('on');fn();};clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),acc?5000:2400);}
+/* 1.23: con el teclado abierto, las ventanas de abajo se ubican encima del teclado. */
+if(window.visualViewport){const vv=visualViewport;const ajusta=()=>{const abajo=Math.max(0,innerHeight-vv.height-vv.offsetTop);document.documentElement.style.setProperty('--tecl',abajo+'px');document.documentElement.style.setProperty('--vvh',vv.height+'px');};vv.addEventListener('resize',ajusta);vv.addEventListener('scroll',ajusta);ajusta();}
 addEventListener('online',sincronizar);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar();else syncYa();});
 addEventListener('pagehide',syncYa);
 setInterval(()=>{if(document.visibilityState==='visible'&&Object.values(L).some(l=>l.comp&&!l.comp.revocada))sincronizar();},8000);
-addEventListener('hashchange',async()=>{if(/^#u=/.test(decodeURIComponent(location.hash))){await abrirEnlace();pintar();sincronizar();}});
+addEventListener('hashchange',async()=>{if(/^#u=/.test(decodeURIComponent(location.hash))){await abrirEnlace();temaAuto();pintar();sincronizar();}});
 
 function datosDemo(){const a=nuevaLista('Viaje de campo',0);let o=0;
   for(const[c,t,e]of[['⭐','Protector solar',''],['👕','Botas',''],['🔧','Brújula','hecho'],['🍳','Snacks',''],['📄','Mapa','cancelado'],['⚡','Linterna','hecho'],['❗','Botiquín',''],['','Botella de agua','']]){const it=nuevoItem(o++);it.cat=c;it.txt=t;it.est=e;a.items[it.id]=it;}
@@ -831,7 +836,7 @@ function datosDemo(){const a=nuevaLista('Viaje de campo',0);let o=0;
   else{ await abrirDB(); L=(await iget('L'))||{}; M=Object.assign(M,(await iget('M'))||{});
     if(!M.tok){M.tok=await llaveBitacora();if(M.tok)guardar();} }
   try{const u=localStorage.getItem('listas_ultima');if(u&&L[u]&&!L[u].borrada){S.vista='lista';S.lista=u;}}catch(e){}  // abre la última lista usada
-  await abrirEnlace();
+  await abrirEnlace(); temaAuto();
   pintar(); sincronizar();
   if('serviceWorker' in navigator&&!demo)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
