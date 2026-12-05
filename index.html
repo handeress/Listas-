@@ -19,6 +19,8 @@ button{cursor:pointer;background:none;border:0;padding:0}
 svg{display:block}
 .top{position:sticky;top:0;z-index:5;background:var(--papel);display:flex;gap:6px;align-items:center;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top))}
 .top .ic{width:44px;height:44px;display:grid;place-items:center;font-size:26px;color:var(--tinta)}
+.top .ic.inst{color:var(--acento)}
+.pegar{display:grid;gap:10px;padding:0 16px 24px}.pegar label{color:var(--gris)}
 .buscar{flex:1;min-width:0;background:var(--hoja);border:1px solid var(--linea);border-radius:22px;padding:9px 16px;min-height:44px;outline:none}
 .buscar:focus{border-color:var(--acento)}
 .punto{width:10px;height:10px;border-radius:50%;background:#c9c2b6;margin:0 6px}
@@ -208,7 +210,7 @@ html[data-tema="taupe"] .it.hecho .num,html[data-tema="taupe"] .it.hecho .arr{co
 <body>
 <div class="top" id="top"></div>
 <script>/* Instalar: sin aviso; el botón está en Ajustes y solo sale si el navegador lo permite. */
-window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.instEv=e;const b=document.getElementById("bInst");if(b)b.style.display="";});addEventListener("appinstalled",()=>{window.instEv=null;});</script>
+window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.instEv=e;const b=document.getElementById("bInst");if(b)b.style.display="";const c=document.getElementById("bInstC");if(c)c.style.display="";});addEventListener("appinstalled",()=>{window.instEv=null;window.instalada=true;const c=document.getElementById("bInstC");if(c)c.remove();});</script>
 <main id="main"></main>
 <div id="capa"></div>
 <div id="toast"></div>
@@ -216,7 +218,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.23';
+const VERSION='1.24';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -273,7 +275,9 @@ let DB=null;
 function abrirDB(){return new Promise(res=>{try{const r=indexedDB.open('listas',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{DB=r.result;res();};r.onerror=()=>res();}catch(e){res();}});}
 function iget(k){return new Promise(res=>{if(!DB)return res();try{const g=DB.transaction('kv').objectStore('kv').get(k);g.onsuccess=()=>res(g.result);g.onerror=()=>res();}catch(e){res();}});}
 function iput(k,v){return new Promise(res=>{if(!DB)return res();try{const t=DB.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>res();}catch(e){res();}});}
-function guardar(){if(demo)return;clearTimeout(tGuardar);tGuardar=setTimeout(()=>{iput('L',L);iput('M',M);},250);}
+function guardar(){if(demo)return;clearTimeout(tGuardar);tGuardar=setTimeout(guardarYa,250);}
+/* 1.24: guarda de una al ocultar, recargar o cerrar (no se pierde el último cambio) */
+function guardarYa(){if(demo||!tGuardar)return;clearTimeout(tGuardar);tGuardar=null;iput('L',L);iput('M',M);}
 
 /* ---------- Modelo ---------- */
 const items=l=>Object.values(l.items||{}).sort((a,b)=>a.o-b.o);
@@ -441,8 +445,18 @@ function barraArriba(atras,ph){$('#top').innerHTML=(atras?`<button class="ic" id
 
 function barraCompartida(l,ph){
   $('#top').innerHTML=`<input class="nombre" id="nombre" style="flex:1;min-width:0;padding:6px 8px" value="${esc(l.nombre)}" placeholder="${ph}">`
-    +`<button class="ic x${S.sucio?'':' apag'}" id="bDesc" aria-label="Descartar">${SVG.xG.replace(/28/g,'24')}</button><button class="ic v${S.sucio?'':' apag'}" id="bGuar" aria-label="Guardar">${SVG.okG.replace(/30/g,'26')}</button>`;
-  $('#bDesc').onclick=descartar;$('#bGuar').onclick=guardarLista;S.q='';}
+    +`<button class="ic x${S.sucio?'':' apag'}" id="bDesc" aria-label="Descartar">${SVG.xG.replace(/28/g,'24')}</button><button class="ic v${S.sucio?'':' apag'}" id="bGuar" aria-label="Guardar">${SVG.okG.replace(/30/g,'26')}</button>`
+    +(puedeInstalar()?`<button class="ic inst" id="bInstC" aria-label="Instalar" title="Instalar para usar sin señal"${window.instEv||!esAndroidChrome()?'':' style="display:none"'}>${SVG_INST}</button>`:'');
+  $('#bDesc').onclick=descartar;$('#bGuar').onclick=guardarLista;const bi=$('#bInstC');if(bi)bi.onclick=instalarC;S.q='';}
+/* 1.24: botón Instalar arriba a la derecha para quien recibe una lista (así la abre siempre, aun sin señal) */
+const SVG_INST='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
+const enApp=()=>window.instalada||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const esIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent);
+const esAndroidChrome=()=>/Android/i.test(navigator.userAgent)&&!/Firefox|SamsungBrowser/i.test(navigator.userAgent);
+const puedeInstalar=()=>!demo&&!enApp()&&/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+async function instalarC(){const ev=window.instEv;
+  if(ev){ev.prompt();let r=null;try{r=await ev.userChoice;}catch(_){}window.instEv=null;if(r&&r.outcome==='accepted'){window.instalada=true;const c=$('#bInstC');if(c)c.remove();toast('Instalada: ábrela desde el ícono Listas, funciona sin señal');}return;}
+  S.modal={tipo:'inst'};pintar();}
 function pintarInicio(){
   barraArriba(false,'Buscar');
   const q=S.q.trim().toLowerCase();
@@ -455,6 +469,8 @@ function pintarInicio(){
     const p=pendientes(l);
     h+=`<button class="fila-l" data-l="${esc(l.id)}"><span class="n">${esTab(l)?`<span class="tipo-t">${SVG.tab}</span>`:''}${esc(l.nombre||'Sin nombre')}${hits.length?`<span class="hits">${esc(hits.slice(0,3).join(' · '))}</span>`:''}</span>${l.comp&&!l.comp.revocada?`<span class="cp">${SVG.comp.replace(/24/g,'16')}</span>`:''}<span class="c">${p||''}</span></button>`;}
   if(!h)h=`<div class="vacio">${q?'Nada con esa búsqueda.':'Toca + para crear tu primera lista.'}</div>`;
+  /* 1.24: en la app instalada sin listas (iPhone guarda aparte de Safari) se puede pegar el enlace compartido */
+  if(!q&&!ls.length&&enApp()&&!demo)h+=`<div class="pegar"><label>¿Te compartieron una lista? Pega aquí el enlace:</label><input class="campo" id="enlaceC" placeholder="https://handeress.github.io/Listas-/#u=…"><button class="btn pri" id="bEnlaceC">Abrir</button></div>`;
   $('#main').innerHTML=h+`<button class="fab cuad" id="bNuevoT" aria-label="Nuevo tablero">${SVG.masG}</button><button class="fab" id="bNueva" aria-label="Nueva lista">${SVG.masG}</button>`;
   $('#bNuevoT').onclick=()=>{const l=nuevoTablero();cambio(l);S.vista='lista';S.lista=l.id;S.q='';S.sel.clear();S.foco='nombre';pintar();};
   $('#bNueva').onclick=()=>{const l=nuevaLista('');cambio(l);S.vista='lista';S.lista=l.id;S.q='';S.sel.clear();S.foco='nombre';pintar();};
@@ -463,6 +479,7 @@ function pintarInicio(){
     b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(tm);
     b.oncontextmenu=e=>e.preventDefault();
     b.onclick=()=>{if(largo)return;S.vista='lista';S.lista=b.dataset.l;S.sel.clear();scrollTo(0,0);pintar();};});
+  const be=$('#bEnlaceC');if(be)be.onclick=async()=>{const v=($('#enlaceC').value||'').trim();const m=v.match(/#u=[\w.-]+/);if(!m)return toast('Ese no es un enlace de Listas');if(!navigator.onLine)toast('Sin señal: la lista se llena cuando vuelva internet');location.hash=m[0].slice(1);};  // lo abre el hashchange
 }
 
 function pintarLista(l){
@@ -695,6 +712,11 @@ function pintarCapa(){
     const l=L[md.lid];
     h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">${esc(l.nombre||'Sin nombre')}</span><span class="ic"></span></div><div class="cuerpo">`
       +`<button class="opc" data-ol="abrir">Abrir</button><button class="opc" data-ol="borrar" style="color:var(--no)">Borrar la lista</button></div></div>`;}
+  else if(md&&md.tipo==='inst'){
+    const pasos=esIOS()?'En Safari toca <b>Compartir</b> (el cuadro con la flecha hacia arriba) y luego <b>Agregar a inicio</b>.'
+      :/Firefox/i.test(navigator.userAgent)?'Toca el menú <b>⋮</b> del navegador y luego <b>Instalar</b>.'
+      :'Toca el menú <b>⋮</b> del navegador y luego <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.';
+    h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Instalar Listas</span><span class="ic"></span></div><div class="cuerpo"><p style="margin:4px 0 10px;line-height:1.45">${pasos}</p><p style="margin:0 0 6px;line-height:1.45;color:var(--gris)">Así queda el ícono <b>Listas</b> en el celular: abre la lista aunque no tengas señal y se pone al día cuando vuelve internet.</p></div></div>`;}
   if(S.zoom)h+=`<div class="zoom" id="zoom"><img src="${S.zoom}" alt=""></div>`;
   c.innerHTML=h;
   c.querySelectorAll('[data-cerrar]').forEach(b=>b.onclick=()=>history.back());
@@ -817,8 +839,9 @@ function toast(t,acc,fn){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>
 /* 1.23: con el teclado abierto, las ventanas de abajo se ubican encima del teclado. */
 if(window.visualViewport){const vv=visualViewport;const ajusta=()=>{const abajo=Math.max(0,innerHeight-vv.height-vv.offsetTop);document.documentElement.style.setProperty('--tecl',abajo+'px');document.documentElement.style.setProperty('--vvh',vv.height+'px');};vv.addEventListener('resize',ajusta);vv.addEventListener('scroll',ajusta);ajusta();}
 addEventListener('online',sincronizar);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar();else syncYa();});
-addEventListener('pagehide',syncYa);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sincronizar();else{guardarYa();syncYa();}});
+addEventListener('pagehide',()=>{guardarYa();syncYa();});
+addEventListener('beforeunload',guardarYa);
 setInterval(()=>{if(document.visibilityState==='visible'&&Object.values(L).some(l=>l.comp&&!l.comp.revocada))sincronizar();},8000);
 addEventListener('hashchange',async()=>{if(/^#u=/.test(decodeURIComponent(location.hash))){await abrirEnlace();temaAuto();pintar();sincronizar();}});
 
