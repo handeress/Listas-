@@ -40,9 +40,9 @@ main{max-width:720px;margin:0 auto;padding:0 10px 110px}
 .herr button.apag{opacity:.3}
 .herr .sep{flex:1}
 .herr button.on{color:var(--acento);background:#f6e3d8}
-.g{display:grid;grid-template-columns:22px 32px 36px minmax(0,1fr) 36px 36px 32px 28px;align-items:center}
+.g{display:grid;grid-template-columns:22px 30px 34px minmax(0,1fr) 36px 36px 30px 30px 26px;align-items:center}
 .num{font-size:12px;color:var(--gris);text-align:center}
-.g.sincat{grid-template-columns:22px 32px minmax(0,1fr) 36px 36px 32px 28px}
+.g.sincat{grid-template-columns:22px 30px minmax(0,1fr) 36px 36px 30px 30px 26px}
 .orden.grande{height:36px} .orden.grande svg{width:24px;height:24px}
 .arr{height:40px;display:grid;place-items:center;color:#b3ab9e;touch-action:none;cursor:grab}
 .it{position:relative;transition:transform .12s}
@@ -52,7 +52,11 @@ main{max-width:720px;margin:0 auto;padding:0 10px 110px}
 .orden button.on{color:var(--acento)}
 .orden .izq{justify-items:start;padding-left:4px}
 .it{min-height:40px;border-radius:10px;margin:1px 0;transition:background .15s}
-.it .sel,.it .cat,.it .ok,.it .no,.it .mas{height:40px;display:grid;place-items:center}
+.it .sel,.it .cat,.it .ok,.it .no,.it .mas,.it .cam{height:40px;display:grid;place-items:center}
+/* 1.20: botón de cámara junto al ⊕; flechas ‹ › en la nota para pasar de tarea */
+.cam svg{width:22px;height:22px;color:var(--gris);opacity:.45}
+.tj .cam{width:32px;height:32px;display:grid;place-items:center;flex:none} .tj .cam svg{width:20px;height:20px}
+.hojaV .cab .ic.fl{width:44px;color:var(--gris)} .hojaV .cab .ic.fl.apag{opacity:.25;pointer-events:none}
 .it.hecho{background:#fcfaf6}
 .it.hecho>*:not(.ok),.tj.hecho .tj-a,.tj.hecho .cat,.tj.hecho .no,.tj.hecho .tj-sub{opacity:.45}
 .it.hecho .cat span,.tj.hecho .cat span{filter:grayscale(1)}
@@ -195,9 +199,10 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <div id="capa"></div>
 <div id="toast"></div>
 <input type="file" id="fImg" accept="image/*" multiple hidden>
+<input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.19';
+const VERSION='1.20';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -225,6 +230,9 @@ const SVG={
   arr:'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>',
   copiar:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></svg>',
   flecha:'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3.2l1.6-2.5h6.4L16.8 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  izq:'<svg viewBox="0 0 24 24" width="28" height="28"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  der:'<svg viewBox="0 0 24 24" width="28" height="28"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   img:'<svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   engr:'<svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   xG:'<svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>',
@@ -444,6 +452,7 @@ function pintarLista(l){
       <textarea class="tx" rows="1" data-a="tx" enterkeyhint="next">${esc(it.txt)}</textarea>
       <button class="ok${it.est==='hecho'?' on':''}" data-a="hecho" aria-label="Hecho">${SVG.ok}</button>
       <button class="no${it.est==='cancelado'?' on':''}" data-a="cancelado" aria-label="Cancelado">${SVG.no}</button>
+      <button class="cam" data-a="foto" aria-label="Tomar foto">${SVG.cam}</button>
       ${btnNota(it)}
       ${q?'<span></span>':`<span class="arr" aria-label="Arrastrar para mover">${SVG.arr}</span>`}</div>`;}
   if(q&&!vis.length)h+=`<div class="vacio">Nada con esa búsqueda.</div>`;
@@ -471,7 +480,7 @@ function pintarTablero(l){
   const tarjeta=(it,i)=>`<div class="tj ${it.est}${(Math.floor(i/2)+i)%2?' osc':''}" data-i="${esc(it.id)}">
     <div class="tj-a"><textarea class="tx" rows="1" data-a="tx" enterkeyhint="next" placeholder=" ">${esc(it.txt)}</textarea>${btnNota(it)}<button class="sel${S.sel.has(it.id)?' on':''}" data-a="sel" aria-label="Seleccionar"><span class="circ"></span></button></div>
     <div class="tj-m"><button class="cat" data-a="cat" aria-label="Ícono">${it.cat?`<span>${it.cat}</span>`:'<i class="hueco"></i>'}</button>
-    <div class="tj-v"><button class="ok${it.est==='hecho'?' on':''}" data-a="hecho" aria-label="Hecha">${SVG.ok}</button><button class="no${it.est==='cancelado'?' on':''}" data-a="cancelado" aria-label="Cancelada">${SVG.no}</button></div></div>
+    <div class="tj-v"><button class="ok${it.est==='hecho'?' on':''}" data-a="hecho" aria-label="Hecha">${SVG.ok}</button><button class="no${it.est==='cancelado'?' on':''}" data-a="cancelado" aria-label="Cancelada">${SVG.no}</button><button class="cam" data-a="foto" aria-label="Tomar foto">${SVG.cam}</button></div></div>
     <input class="tj-sub" data-sub value="${esc(it.sub||'')}" placeholder="detalle" enterkeyhint="next"></div>`;
   let h=(l.recibida?'':`<input class="nombre" id="nombre" value="${esc(l.nombre)}" placeholder="Nombre del tablero">`)
    +`<div class="herr">${l.recibida?"":`<button data-h="borrar" class="${ns?'':'apag'}" aria-label="Borrar">${SVG.borrar}</button>`}${l.recibida?"":`<button data-h="mover" class="${ns?'':'apag'}" aria-label="Mover">${SVG.mover}</button>`}<span class="sep"></span>${l.recibida?'':`<button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button>`}<button data-h="ordenar" aria-label="Ordenar">${SVG.ordenar}</button></div>`;
@@ -529,8 +538,14 @@ function accion(l,iid,a,el){const it=l.items[iid];if(!it)return;
   if(a==='sel'){S.sel.has(iid)?S.sel.delete(iid):S.sel.add(iid);return pintar();}
   if(a==='hecho'||a==='cancelado'){if(!lleno(it))return;it.est=it.est===a?'':a;tocar(l,it);if(l.auto)acomodar(l);return pintar();}
   if(a==='cat'){const r=el.getBoundingClientRect();S.modal={tipo:'cat',lid:l.id,iid,x:r.left,y:r.bottom,yt:r.top};return pintar();}
-  if(a==='nota'){const n=it.nota||{};S.modal={tipo:'nota',lid:l.id,iid,txt:n.txt||'',imgs:(n.imgs||[]).slice()};return pintar();}
+  if(a==='nota')return abrirNota(l,iid);
+  if(a==='foto'){if(!lleno(it)){toast('Escribe primero la tarea');return;}
+    const f=$('#fCam');f.value='';f.onchange=async()=>{const x=f.files[0];if(!x)return;const s=await comprimir(x);if(!s)return;
+      const n=it.nota||{txt:'',imgs:[]};it.nota={txt:n.txt||'',imgs:(n.imgs||[]).concat(s)};tocar(l,it);pintar();toast('Foto guardada en «'+(it.txt.length>28?it.txt.slice(0,28)+'…':it.txt)+'»');};f.click();}
 }
+function abrirNota(l,iid){const n=(l.items[iid]||{}).nota||{};S.modal={tipo:'nota',lid:l.id,iid,txt:n.txt||'',imgs:(n.imgs||[]).slice()};pintar();}
+/* Tareas por las que pasan las flechas de la nota: las que tienen texto, en el orden de la lista (o del tablero). */
+function vecina(l,iid,d){const v=items(l).filter(lleno);const i=v.findIndex(x=>x.id===iid);return i<0?null:v[i+d]||null;}
 function herramienta(l,h){
   if(h==='auto'){l.auto=!l.auto;l.t=Date.now();if(l.auto)acomodar(l);cambio(l);pintar();return toast(l.auto?'Pendientes arriba, hechas y canceladas al final':'Orden libre');}
   if(h==='ordenar'){S.modal={tipo:'ordenar',lid:l.id};return pintar();}
@@ -587,7 +602,7 @@ function pintarCapa(){
       +`<button data-e="" class="quitar" title="Sin categoría">✕</button></div>`;}
   else if(md&&md.tipo==='nota'){
     const it=L[md.lid].items[md.iid];
-    h=`<div class="fondo"></div><div class="hojaV"><div class="cab"><button class="ic x" id="nX" aria-label="Descartar">${SVG.xG}</button><span class="t">${esc(it.txt||'')}</span><button class="ic v" id="nV" aria-label="Guardar">${SVG.okG}</button></div>
+    h=`<div class="fondo"></div><div class="hojaV"><div class="cab"><button class="ic x" id="nX" aria-label="Descartar">${SVG.xG}</button><button class="ic fl${vecina(L[md.lid],md.iid,-1)?'':' apag'}" id="nAnt" aria-label="Tarea anterior">${SVG.izq}</button><span class="t">${esc(it.txt||'')}</span><button class="ic fl${vecina(L[md.lid],md.iid,1)?'':' apag'}" id="nSig" aria-label="Tarea siguiente">${SVG.der}</button><button class="ic v" id="nV" aria-label="Guardar">${SVG.okG}</button></div>
       <div class="cuerpo"><textarea class="nota" id="nTx" placeholder="Escribe, pega un enlace o una imagen">${esc(md.txt)}</textarea>
       <div class="imgs" id="nIm"></div><div class="links" id="nLk"></div>
       <button class="btn" id="nImg">${SVG.img} Imagen</button></div></div>`;}
@@ -621,7 +636,7 @@ function pintarCapa(){
   if(!md)return;
   if(md.tipo==='cat')c.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const l=L[md.lid],it=l.items[md.iid];it.cat=b.dataset.e;tocar(l,it);history.back();});
   if(md.tipo==='nota'){
-    const t=$('#nTx'); const pintarExtras=()=>{
+    const t=$('#nTx'); const pintarExtras=()=>{if(S.modal!==md)return;
       $('#nIm').innerHTML=md.imgs.map((s,i)=>`<div class="im"><img src="${s}" data-z="${i}" alt=""><button class="qi" data-qi="${i}">✕</button></div>`).join('');
       $('#nLk').innerHTML=(md.txt.match(LINK)||[]).map(u=>`<a href="${esc(/^www\./i.test(u)?'https://'+u:u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join('');
       c.querySelectorAll('[data-qi]').forEach(b=>b.onclick=()=>{md.imgs.splice(+b.dataset.qi,1);pintarExtras();});
@@ -632,6 +647,8 @@ function pintarCapa(){
     $('#nImg').onclick=()=>{const f=$('#fImg');f.value='';f.onchange=async()=>{for(const x of f.files){const s=await comprimir(x);if(s)md.imgs.push(s);}pintarExtras();};f.click();};
     $('#nX').onclick=()=>{S.modal=null;pintar();};
     $('#nV').onclick=()=>{guardarNota();S.modal=null;pintar();};
+    const pasar=d=>{const l=L[md.lid];const v=vecina(l,md.iid,d);if(!v)return;guardarNota();abrirNota(l,v.id);};
+    $('#nAnt').onclick=()=>pasar(-1);$('#nSig').onclick=()=>pasar(1);
     if(!md.txt&&!md.imgs.length)setTimeout(()=>t.focus(),80);}
   if(md.tipo==='mover'){c.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>moverA(md.lid,b.dataset.mv));
     c.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{const l=L[md.lid];const ids=[...S.sel].filter(id=>l.items[id]);for(const id of ids){const it=l.items[id];it.sec=b.dataset.ms;it.o=1e9+it.o;it.t=Date.now();}ordenTab(l);S.sel.clear();cambio(l);S.modal=null;pintar();toast(ids.length+' movida'+(ids.length===1?'':'s'));});}
