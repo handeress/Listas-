@@ -42,6 +42,20 @@ main{max-width:720px;margin:0 auto;padding:0 10px 110px}
 .herr button.on{color:var(--acento);background:#f6e3d8}
 .g{display:grid;grid-template-columns:22px 30px 34px minmax(0,1fr) 36px 36px 30px 30px 26px;align-items:center}
 .num{font-size:12px;color:var(--gris);text-align:center}
+/* 1.22: selección con toque largo, personas en listas compartidas, registro */
+.num small,.porT{display:block;font-size:9px;font-weight:700;color:var(--acento);line-height:1}
+.porT{display:inline-block;margin:6px 4px 0 0;flex:none}
+.tx.bloq{border-bottom-color:transparent!important}
+.it,.tj{-webkit-touch-callout:none}
+.selmodo .tx,.selmodo .tj-sub{pointer-events:none}
+.herr .cuenta{min-width:64px;width:auto;padding:0 10px;gap:6px;display:flex;align-items:center;font-weight:700;color:var(--acento)}
+.it.flash,.tj.flash{animation:flash 2.4s ease-out}
+@keyframes flash{0%,40%{box-shadow:inset 0 0 0 2px var(--acento)}100%{box-shadow:inset 0 0 0 2px transparent}}
+.otra{margin-top:14px;border-top:1px solid var(--linea);padding-top:10px}
+.otra h4{margin:0 0 6px;font-size:13px;color:var(--acento)}
+.otra .txo{white-space:pre-wrap;font-size:15px;line-height:1.35}
+.otra .imgs img{cursor:zoom-in}
+.reg{font-size:13px;color:var(--gris);line-height:1.6}
 .g.sincat{grid-template-columns:22px 30px minmax(0,1fr) 36px 36px 30px 30px 26px}
 .orden.grande{height:36px} .orden.grande svg{width:24px;height:24px}
 .arr{height:40px;display:grid;place-items:center;color:#b3ab9e;touch-action:none;cursor:grab}
@@ -202,7 +216,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.21';
+const VERSION='1.22';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -246,11 +260,11 @@ const demo=new URLSearchParams(location.search).has('demo');
 /* ---------- Estado ---------- */
 let L={};                       // listas por id
 let M={shas:{},pend:[],pendC:[],tok:'',tokC:''};  // meta local
-const S={estC:{},pleg:new Set((()=>{try{return JSON.parse(localStorage.getItem('listas_pleg')||'[]');}catch(e){return[];}})()),vista:'inicio',lista:null,q:'',sel:new Set(),modal:null,zoom:null,orden:{}};
+const S={flash:new Set(),estC:{},pleg:new Set((()=>{try{return JSON.parse(localStorage.getItem('listas_pleg')||'[]');}catch(e){return[];}})()),vista:'inicio',lista:null,q:'',sel:new Set(),modal:null,zoom:null,orden:{}};
 let estadoSync='', claseSync='', ocupado=false, otraVez=false, tSync=null, tSyncHasta=0, tGuardar, repintar=false;
 /* Subidas agrupadas: los cambios se juntan y suben a lo sumo cada 20 s mientras se edita (6 s si la lista es
    compartida), y siempre al guardar, al salir de la app o al ocultarla. La espera nunca se alarga con más cambios. */
-function programarSync(l,ms){const comp=l&&l.comp&&!l.comp.revocada;const espera=ms||(comp?6000:20000);const hasta=Date.now()+espera;
+function programarSync(l,ms){const comp=l&&l.comp&&!l.comp.revocada;const espera=ms||(comp?2000:20000);const hasta=Date.now()+espera;
   if(tSync&&hasta>=tSyncHasta)return;clearTimeout(tSync);tSyncHasta=hasta;tSync=setTimeout(()=>{tSync=null;sincronizar();},espera);}
 function syncYa(){if(!tSync)return;clearTimeout(tSync);tSync=null;sincronizar();}
 
@@ -264,8 +278,20 @@ function guardar(){if(demo)return;clearTimeout(tGuardar);tGuardar=setTimeout(()=
 /* ---------- Modelo ---------- */
 const items=l=>Object.values(l.items||{}).sort((a,b)=>a.o-b.o);
 const lleno=it=>!!(it.txt||'').trim();
-const btnNota=it=>{if(!conNota(it))return `<button class="mas" data-a="nota" aria-label="Nota">${SVG.mas}</button>`;const f=((it.nota||{}).imgs||[]).length;return `<button class="mas on" data-a="nota" aria-label="Ver nota${f?' y '+f+' foto'+(f>1?'s':''):''}">${SVG.nota}${f?`<span class="nfot">${f}</span>`:''}</button>`;};
-const conNota=it=>!!(it.nota&&((it.nota.txt||'').trim()||(it.nota.imgs||[]).length));
+const btnNota=it=>{if(!conNota(it))return `<button class="mas" data-a="nota" aria-label="Nota">${SVG.mas}</button>`;const f=fotosDe(it);return `<button class="mas on" data-a="nota" aria-label="Ver nota${f?' y '+f+' foto'+(f>1?'s':''):''}">${SVG.nota}${f?`<span class="nfot">${f}</span>`:''}</button>`;};
+const notaLlena=n=>!!(n&&((n.txt||'').trim()||(n.imgs||[]).length));
+const conNota=it=>notaLlena(it.nota)||Object.values(it.notas||{}).some(notaLlena);
+const fotosDe=it=>((it.nota||{}).imgs||[]).length+Object.values(it.notas||{}).reduce((a,n)=>a+((n&&n.imgs)||[]).length,0);
+/* Personas de una lista compartida: el dueño es 'dueno'; cada quien abre el enlace recibe un id y queda en parts con la hora en que entró (Usuario 1, 2… por orden). */
+const yo=l=>l.recibida?((l.comp&&l.comp.uid)||'?'):'dueno';
+const partes=l=>Object.entries(l.parts||{}).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1)).map(x=>x[0]);
+const numU=(l,u)=>partes(l).indexOf(u)+1;
+const nomU=(l,u)=>u==='dueno'?(l.recibida?'Dueño':'Tú'):((l.recibida&&u===yo(l)?'Tú · ':'')+'Usuario '+(numU(l,u)||'?'));
+/* Desde la tercera persona que recibe la lista, el nombre de las tareas queda bloqueado para todos los que la recibieron (no para el dueño). */
+const bloqueada=l=>!!(l&&l.recibida&&partes(l).length>=3);
+const puedeTexto=(l,it)=>!bloqueada(l)||!lleno(it)||it.por===yo(l);
+const etiq=(l,it)=>it.por&&it.por!=='dueno'&&l.comp?'U'+(numU(l,it.por)||'?'):'';
+function marcar(l,it,e){it.est=e;if(l.comp)it.reg=(it.reg||[]).concat({u:yo(l),e,t:Date.now()}).slice(-30);tocar(l,it);}
 function nuevoItem(o){return{id:nid(),txt:'',cat:'',est:'',nota:null,o,t:Date.now()};}
 function nuevaLista(nombre,n){const l={id:nid(),nombre:nombre||'',t:Date.now(),creada:new Date().toISOString(),items:{},quit:{}};for(let i=0;i<(n??10);i++){const it=nuevoItem(i);l.items[it.id]=it;}L[l.id]=l;return l;}
 const esTab=l=>!!l&&l.tipo==='tablero';
@@ -290,7 +316,12 @@ function fusionar(loc,rem){
   r.comp=loc.recibida?loc.comp:nueva.comp; r.recibida=loc.recibida;
   for(const[k,v]of Object.entries(loc.quit||{}))if(!(r.quit[k]>=v))r.quit[k]=v;
   const ids=new Set([...Object.keys(loc.items||{}),...Object.keys(rem.items||{})]);
-  for(const k of ids){const a=(loc.items||{})[k],b=(rem.items||{})[k];const x=!a?b:!b?a:((a.t||0)>=(b.t||0)?a:b);if(r.quit[k]&&r.quit[k]>=(x.t||0))continue;r.items[k]=x;}
+  for(const k of ids){const a=(loc.items||{})[k],b=(rem.items||{})[k];let x=!a?b:!b?a:((a.t||0)>=(b.t||0)?a:b);if(r.quit[k]&&r.quit[k]>=(x.t||0))continue;
+    if(a&&b&&(a.reg||b.reg||a.notas||b.notas)){x=Object.assign({},x);
+      if(a.reg||b.reg){const m=new Map();for(const g of[...(a.reg||[]),...(b.reg||[])])m.set(g.t+g.u+g.e,g);x.reg=[...m.values()].sort((p,q)=>p.t-q.t).slice(-30);}
+      if(a.notas||b.notas){x.notas={};for(const u of new Set([...Object.keys(a.notas||{}),...Object.keys(b.notas||{})])){const p=(a.notas||{})[u],q=(b.notas||{})[u];x.notas[u]=!p?q:!q?p:((p.t||0)>=(q.t||0)?p:q);}}}
+    r.items[k]=x;}
+  if(loc.parts||rem.parts){r.parts={};for(const o of[loc.parts||{},rem.parts||{}])for(const[u,t]of Object.entries(o))if(!(r.parts[u]<=t))r.parts[u]=t;}
   if(loc.secs||rem.secs){r.secs={};const sids=new Set([...Object.keys(loc.secs||{}),...Object.keys(rem.secs||{})]);
     for(const k of sids){const a=(loc.secs||{})[k],b=(rem.secs||{})[k];const x=!a?b:!b?a:((a.t||0)>=(b.t||0)?a:b);if(r.quit[k]&&r.quit[k]>=(x.t||0))continue;r.secs[k]=x;}}
   return r;
@@ -304,7 +335,7 @@ const txt64=b=>new TextDecoder().decode(bytes64(b));
 const b64u=u8=>b64bytes(u8).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return bytes64(s);};
 function api(cfg,tok,ruta,opt){opt=opt||{};return fetch('https://api.github.com/repos/'+cfg.dueno+'/'+cfg.repo+'/contents/'+ruta.split('/').map(encodeURIComponent).join('/')+((opt.method||'GET')==='GET'?'?_='+Date.now():''),
-  {method:opt.method||'GET',body:opt.body,cache:'no-store',headers:{'Authorization':'Bearer '+tok,'Accept':opt.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});}
+  {method:opt.method||'GET',body:opt.body,cache:'no-store',keepalive:!!(opt.body&&opt.body.length<60000),headers:{'Authorization':'Bearer '+tok,'Accept':opt.raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});}
 function falla(r,cfg){if(r.status===401)return'la llave no sirve o venció';if(r.status===403||r.status===404)return'la llave no tiene permiso sobre '+cfg.repo;return'GitHub respondió '+r.status;}
 async function leer(cfg,tok,ruta){const r=await api(cfg,tok,ruta);if(r.status===404)return{datos:null,sha:undefined};if(!r.ok)throw new Error(falla(r,cfg));const j=await r.json();
   let t;if(j.content&&j.encoding==='base64')t=txt64(j.content);else{const r2=await api(cfg,tok,ruta,{raw:true});if(!r2.ok)throw new Error(falla(r2,cfg));t=await r2.text();}
@@ -320,7 +351,7 @@ function llaveBitacora(){return new Promise(res=>{try{const r=indexedDB.open('bi
 async function clave(k){return crypto.subtle.importKey('raw',ub64u(k),'AES-GCM',false,['encrypt','decrypt']);}
 async function cifrar(k,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await clave(k),new TextEncoder().encode(JSON.stringify(obj)));return{v:1,iv:b64u(iv),ct:b64bytes(new Uint8Array(ct))};}
 async function descifrar(k,o){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64u(o.iv)},await clave(k),bytes64(o.ct));return JSON.parse(new TextDecoder().decode(pt));}
-const paraCompartir=l=>({id:l.id,tipo:l.tipo,secs:l.secs,nombre:l.nombre,t:l.t,creada:l.creada,items:l.items,quit:l.quit||{}});
+const paraCompartir=l=>({id:l.id,tipo:l.tipo,secs:l.secs,nombre:l.nombre,t:l.t,creada:l.creada,items:l.items,quit:l.quit||{},parts:l.parts||{}});
 const paraRepo=l=>{const c=Object.assign({},l);delete c.recibida;c.version=VERSION;return c;};
 
 /* ---------- Sincronización ---------- */
@@ -372,7 +403,9 @@ async function syncUnaCompartida(id){
     const ruta=GC.carpeta+'/'+c.id+'.json'; const d=await leer(GC,c.tok,ruta); let rem=null;
     if(d.datos&&d.datos.revocada){ if(l.recibida){c.revocada=true;toast('«'+(l.nombre||'Lista')+'» ya no se comparte; queda tu copia.');} return; }
     if(d.datos&&d.datos.ct){ try{rem=await descifrar(c.key,d.datos);}catch(e){throw new Error('no pude abrir la lista compartida');} }
-    if(rem){ const antes=JSON.stringify(paraCompartir(l)); const f=fusionar(l,Object.assign({},rem,{comp:l.comp})); L[l.id]=f; if(JSON.stringify(paraCompartir(f))!==antes&&!f.recibida&&!M.pend.includes(f.id))M.pend.push(f.id); }
+    if(rem){ const antes=JSON.stringify(paraCompartir(l)); const f=fusionar(l,Object.assign({},rem,{comp:l.comp})); L[l.id]=f; if(JSON.stringify(paraCompartir(f))!==antes&&!f.recibida&&!M.pend.includes(f.id))M.pend.push(f.id);
+      for(const[k,it]of Object.entries(f.items))if(l.items[k]?(it.t||0)>(l.items[k].t||0):lleno(it)){S.flash.add(k);clearTimeout(S.tFlash);S.tFlash=setTimeout(()=>S.flash.clear(),2600);} }
+    { const lf=L[l.id]; if(lf.recibida){ if(!lf.comp.uid)lf.comp.uid=nid(); lf.parts=lf.parts||{}; if(!lf.parts[lf.comp.uid]){lf.parts[lf.comp.uid]=Date.now();if(!M.pendC.includes(lf.id))M.pendC.push(lf.id);} } }
     if(!(M.pendC.includes(l.id)||!d.datos))return;
     const w=await escribir(GC,c.tok,ruta,await cifrar(c.key,paraCompartir(L[l.id])),d.sha,'Lista compartida');
     if(!w.conflicto){M.pendC=M.pendC.filter(x=>x!==l.id);return;} }
@@ -380,10 +413,10 @@ async function syncUnaCompartida(id){
 }
 
 /* ---------- Pintar ---------- */
-function nivel(){const rec=S.vista==='lista'&&L[S.lista]&&L[S.lista].recibida;return (S.vista==='inicio'||rec?0:1)+(S.modal?1:0)+(S.zoom?1:0);}
+function nivel(){const rec=S.vista==='lista'&&L[S.lista]&&L[S.lista].recibida;return (S.vista==='inicio'||rec?0:1)+(S.vista==='lista'&&S.sel.size?1:0)+(S.modal?1:0)+(S.zoom?1:0);}
 function syncHist(){const L2=nivel(),n=(history.state&&history.state.n)||0;if(L2>n){for(let i=n+1;i<=L2;i++)history.pushState({n:i},'');}else if(L2===n)history.replaceState({n:L2},'');else history.go(L2-n);}
 addEventListener('popstate',e=>{const n=(e.state&&e.state.n)||0;
-  while(nivel()>n){ if(S.zoom)S.zoom=null; else if(S.modal){ if(S.modal.tipo==='nota')guardarNota(); S.modal=null; } else {S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;} }
+  while(nivel()>n){ if(S.zoom)S.zoom=null; else if(S.modal){ if(S.modal.tipo==='nota')guardarNota(); S.modal=null; } else if(S.vista==='lista'&&S.sel.size)S.sel.clear(); else {S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;} }
   pintar();});
 /* Inicio directo (no depende del historial del navegador: en el PC el atrás de página se salía de la app). */
 function irInicio(){S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;S.modal=null;S.zoom=null;history.replaceState({n:0},'');scrollTo(0,0);pintar();}
@@ -441,16 +474,17 @@ function pintarLista(l){
   let vis=items(l); if(q)vis=vis.filter(it=>lleno(it)&&((it.txt||'')+' '+((it.nota||{}).txt||'')).toLowerCase().includes(q));
   const ns=S.sel.size, o=S.orden[l.id]||{};
   const fl=c=>`<button class="${o.c===c?'on':''}${c==='txt'?' izq':''}" data-or="${c}" aria-label="Ordenar"><span style="display:block;transform:rotate(${o.c===c&&o.d<0?180:0}deg)">${SVG.flecha}</span></button>`;
-  const eC=l.recibida&&S.estC[l.id]&&S.estC[l.id].err;
-  let h=(eC?`<div class="aviso">No se pudo abrir la lista compartida: ${esc(eC)}. Revisa la señal o pide el enlace otra vez.</div>`:'')+(l.recibida?'':`<input class="nombre" id="nombre" value="${esc(l.nombre)}" placeholder="Nombre de la lista">`)
-   +(l.recibida?'':`<div class="herr"><button data-h="borrar" class="${ns?'':'apag'}" aria-label="Borrar">${SVG.borrar}</button><button data-h="mover" class="${ns?'':'apag'}" aria-label="Mover a otra lista">${SVG.mover}</button><span class="sep"></span><button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button></div>`)
+  const eC=l.recibida&&S.estC[l.id]&&S.estC[l.id].err, nav=l.recibida&&/FBAN|FBAV|Instagram|Line\/|TikTok/i.test(navigator.userAgent);
+  const h0=nav?'<div class="aviso">Estás dentro del navegador de otra app: lo que hagas se puede perder al cerrarla. Abre este enlace en Chrome.</div>':'';
+  let h=h0+(eC?`<div class="aviso">No se pudo abrir la lista compartida: ${esc(eC)}. Revisa la señal o pide el enlace otra vez.</div>`:'')+(l.recibida?'':`<input class="nombre" id="nombre" value="${esc(l.nombre)}" placeholder="Nombre de la lista">`)
+   +barraHerr(l)
    +`<div class="g orden${l.recibida?' sincat grande':''}">${fl('num')}<button data-or="sel" aria-label="Seleccionar todo"><span class="circ" style="width:16px;height:16px;border-width:1.5px;${ns&&ns===items(l).filter(lleno).length?'background:var(--acento);border-color:var(--acento)':''}"></span></button>${l.recibida?'':fl('cat')}${fl('txt')}${fl('hecho')}${fl('cancelado')}<span></span><span></span></div>`;
-  for(const it of vis){const sel=S.sel.has(it.id);
-    h+=`<div class="g it ${it.est}${l.recibida?' sincat':''}" data-i="${esc(it.id)}">
-      <span class="num">${lleno(it)&&it.n?it.n:''}</span>
+  for(const it of vis){const sel=S.sel.has(it.id),ed=puedeTexto(l,it),et=etiq(l,it);
+    h+=`<div class="g it ${it.est}${l.recibida?' sincat':''}${S.flash.has(it.id)?' flash':''}" data-i="${esc(it.id)}">
+      <span class="num">${lleno(it)&&it.n?it.n:''}${et?`<small>${et}</small>`:''}</span>
       <button class="sel${sel?' on':''}" data-a="sel" aria-label="Seleccionar"><span class="circ"></span></button>
       ${l.recibida?'':`<button class="cat" data-a="cat" aria-label="Categoría">${it.cat?`<span>${it.cat}</span>`:'<i class="hueco"></i>'}</button>`}
-      <textarea class="tx" rows="1" data-a="tx" enterkeyhint="next">${esc(it.txt)}</textarea>
+      <textarea class="tx${ed?'':' bloq'}" rows="1" data-a="tx" enterkeyhint="next"${ed&&!ns?'':' readonly'}>${esc(it.txt)}</textarea>
       <button class="ok${it.est==='hecho'?' on':''}" data-a="hecho" aria-label="Hecho">${SVG.ok}</button>
       <button class="no${it.est==='cancelado'?' on':''}" data-a="cancelado" aria-label="Cancelado">${SVG.no}</button>
       <button class="cam" data-a="foto" aria-label="Tomar foto">${SVG.cam}</button>
@@ -458,18 +492,18 @@ function pintarLista(l){
       ${q?'<span></span>':`<span class="arr" aria-label="Arrastrar para mover">${SVG.arr}</span>`}</div>`;}
   if(q&&!vis.length)h+=`<div class="vacio">Nada con esa búsqueda.</div>`;
   h+=`<div class="pie-l"><button class="btn" id="bMas10" aria-label="Agregar filas">${SVG.masG.replace(/30/g,'20')}${l.recibida?'':' 10'}</button><span style="flex:1"></span><button class="btn" id="bCopiar" aria-label="Copiar lista">${SVG.copiar}</button><button class="btn" id="bComp" aria-label="Compartir">${SVG.comp}${l.comp&&!l.comp.revocada?estadoComp(l,'compartida'):''}</button></div>`;
-  const m=$('#main'); m.innerHTML=h;
-  const nm=$('#nombre'); nm.oninput=()=>{l.nombre=nm.value;l.t=Date.now();cambio(l);};
+  const m=$('#main'); m.innerHTML=h; m.classList.toggle('selmodo',!!ns);
+  const nm=$('#nombre'); if(nm){nm.oninput=()=>{l.nombre=nm.value;l.t=Date.now();cambio(l);};
   nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const t=m.querySelector('.tx');t&&t.focus();}};
-  if(S.foco==='nombre'){S.foco=null;setTimeout(()=>nm.focus(),60);}
+  if(S.foco==='nombre'){S.foco=null;setTimeout(()=>nm.focus(),60);}}
   m.querySelectorAll('.tx').forEach(t=>{auto(t);
-    t.oninput=()=>{const it=l.items[t.closest('[data-i]').dataset.i];it.txt=t.value.replace(/\n/g,' ');numerar(l,it);tocar(l,it);auto(t);};
+    t.oninput=()=>{const it=l.items[t.closest('[data-i]').dataset.i];if(l.recibida&&!it.por&&!lleno(it))it.por=yo(l);it.txt=t.value.replace(/\n/g,' ');numerar(l,it);tocar(l,it);auto(t);};
     t.onblur=()=>{const it=l.items[t.closest('[data-i]').dataset.i];if(!it||!lleno(it))return;const todos=items(l);const ult=todos.filter(lleno).filter(x=>x!==it).pop();const hayHueco=todos.some(x=>!lleno(x)&&x.o<it.o);if(hayHueco){const resto=todos.filter(x=>x!==it);const i=ult?resto.indexOf(ult)+1:0;resto.splice(i,0,it);renumerar(l,resto);cambio(l);repintar=true;}};
     t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const fila=t.closest('[data-i]').nextElementSibling;const n=fila&&fila.querySelector&&fila.querySelector('.tx');if(n)n.focus();else t.blur();}};});
   m.querySelectorAll('[data-a]').forEach(b=>{if(b.tagName==='TEXTAREA')return;b.onclick=()=>accion(l,b.closest('[data-i]').dataset.i,b.dataset.a,b);});
   m.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>herramienta(l,b.dataset.h));
   m.querySelectorAll('[data-or]').forEach(b=>b.onclick=()=>ordenar(l,b.dataset.or));
-  arrastre(l,m);
+  arrastre(l,m); toqueLargo(l,m);
   $('#bMas10').onclick=()=>{agregarVacios(l,l.recibida?5:10);cambio(l);pintar();setTimeout(()=>scrollTo(0,document.body.scrollHeight),50);};
   $('#bComp').onclick=()=>{S.modal={tipo:'compartir',lid:l.id};pintar();};
   $('#bCopiar').onclick=()=>copiarLista(l);
@@ -478,13 +512,13 @@ function pintarTablero(l){
   if(l.recibida)barraCompartida(l,'Nombre del tablero');else barraArriba(true,'Buscar en el tablero'); tomarFoto(l);
   const q=S.q.trim().toLowerCase(), ns=S.sel.size;
   const coincide=it=>lleno(it)&&((it.txt||'')+' '+(it.sub||'')+' '+((it.nota||{}).txt||'')).toLowerCase().includes(q);
-  const tarjeta=(it,i)=>`<div class="tj ${it.est}${(Math.floor(i/2)+i)%2?' osc':''}" data-i="${esc(it.id)}">
-    <div class="tj-a"><textarea class="tx" rows="1" data-a="tx" enterkeyhint="next" placeholder=" ">${esc(it.txt)}</textarea>${btnNota(it)}<button class="sel${S.sel.has(it.id)?' on':''}" data-a="sel" aria-label="Seleccionar"><span class="circ"></span></button></div>
+  const tarjeta=(it,i)=>{const ed=puedeTexto(l,it),et=etiq(l,it);return `<div class="tj ${it.est}${(Math.floor(i/2)+i)%2?' osc':''}${S.flash.has(it.id)?' flash':''}" data-i="${esc(it.id)}">
+    <div class="tj-a">${et?`<span class="porT">${et}</span>`:''}<textarea class="tx${ed?'':' bloq'}" rows="1" data-a="tx" enterkeyhint="next" placeholder=" "${ed&&!ns?'':' readonly'}>${esc(it.txt)}</textarea>${btnNota(it)}<button class="sel${S.sel.has(it.id)?' on':''}" data-a="sel" aria-label="Seleccionar"><span class="circ"></span></button></div>
     <div class="tj-m"><button class="cat" data-a="cat" aria-label="Ícono">${it.cat?`<span>${it.cat}</span>`:'<i class="hueco"></i>'}</button>
     <div class="tj-v"><button class="ok${it.est==='hecho'?' on':''}" data-a="hecho" aria-label="Hecha">${SVG.ok}</button><button class="no${it.est==='cancelado'?' on':''}" data-a="cancelado" aria-label="Cancelada">${SVG.no}</button><button class="cam" data-a="foto" aria-label="Tomar foto">${SVG.cam}</button></div></div>
-    <input class="tj-sub" data-sub value="${esc(it.sub||'')}" placeholder="detalle" enterkeyhint="next"></div>`;
+    <input class="tj-sub" data-sub value="${esc(it.sub||'')}" placeholder="detalle" enterkeyhint="next"${ed&&!ns?'':' readonly'}></div>`;};
   let h=(l.recibida?'':`<input class="nombre" id="nombre" value="${esc(l.nombre)}" placeholder="Nombre del tablero">`)
-   +`<div class="herr">${l.recibida?"":`<button data-h="borrar" class="${ns?'':'apag'}" aria-label="Borrar">${SVG.borrar}</button>`}${l.recibida?"":`<button data-h="mover" class="${ns?'':'apag'}" aria-label="Mover">${SVG.mover}</button>`}<span class="sep"></span>${l.recibida?'':`<button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button>`}<button data-h="ordenar" aria-label="Ordenar">${SVG.ordenar}</button></div>`;
+   +barraHerr(l);
   let vistas=0;
   for(const sc of secs(l)){
     const todas=deSec(l,sc.id), vis=q?todas.filter(coincide):todas;
@@ -495,14 +529,14 @@ function pintarTablero(l){
     h+='</div>';}
   if(q&&!vistas)h+=`<div class="vacio">Nada con esa búsqueda.</div>`;
   h+=`<div class="pie-l"><button class="btn" id="bSec">${SVG.masG.replace(/30/g,'20')} sección</button><span style="flex:1"></span><button class="btn" id="bCopiar" aria-label="Copiar lista">${SVG.copiar}</button><button class="btn" id="bComp" aria-label="Compartir">${SVG.comp}${l.comp&&!l.comp.revocada?estadoComp(l,'compartido'):''}</button></div>`;
-  const m=$('#main'); m.innerHTML=h;
-  const nm=$('#nombre'); nm.oninput=()=>{l.nombre=nm.value;l.t=Date.now();cambio(l);};
+  const m=$('#main'); m.innerHTML=h; m.classList.toggle('selmodo',!!ns); toqueLargo(l,m);
+  const nm=$('#nombre'); if(nm){nm.oninput=()=>{l.nombre=nm.value;l.t=Date.now();cambio(l);};
   nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const t=m.querySelector('.sec-n');t&&t.focus();}};
-  if(S.foco==='nombre'){S.foco=null;setTimeout(()=>nm.focus(),60);}
+  if(S.foco==='nombre'){S.foco=null;setTimeout(()=>nm.focus(),60);}}
   const campos=()=>[...m.querySelectorAll('.sec-n,.tx,.tj-sub')];
   const sigue=el=>{const c=campos();const n=c[c.indexOf(el)+1];if(n)n.focus();else el.blur();};
   m.querySelectorAll('.tx').forEach(t=>{auto(t);
-    t.oninput=()=>{const it=l.items[t.closest('[data-i]').dataset.i];it.txt=t.value.replace(/\n/g,' ');numerar(l,it);tocar(l,it);auto(t);};
+    t.oninput=()=>{const it=l.items[t.closest('[data-i]').dataset.i];if(l.recibida&&!it.por&&!lleno(it))it.por=yo(l);it.txt=t.value.replace(/\n/g,' ');numerar(l,it);tocar(l,it);auto(t);};
     t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sigue(t);}};});
   m.querySelectorAll('.tj-sub').forEach(t=>{t.oninput=()=>{const it=l.items[t.closest('[data-i]').dataset.i];it.sub=t.value;tocar(l,it);};t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();sigue(t);}};});
   m.querySelectorAll('.sec').forEach(d=>{const sc=l.secs[d.dataset.s];const i=d.querySelector('.sec-n');
@@ -537,17 +571,41 @@ function auto(t){t.style.height='auto';t.style.height=Math.max(t.closest('.tj')?
 
 function accion(l,iid,a,el){const it=l.items[iid];if(!it)return;
   if(a==='sel'){S.sel.has(iid)?S.sel.delete(iid):S.sel.add(iid);return pintar();}
-  if(a==='hecho'||a==='cancelado'){if(!lleno(it))return;it.est=it.est===a?'':a;tocar(l,it);if(l.auto)acomodar(l);return pintar();}
+  if(a==='hecho'||a==='cancelado'){if(!lleno(it))return;marcar(l,it,it.est===a?'':a);if(l.auto)acomodar(l);return pintar();}
   if(a==='cat'){const r=el.getBoundingClientRect();S.modal={tipo:'cat',lid:l.id,iid,x:r.left,y:r.bottom,yt:r.top};return pintar();}
   if(a==='nota')return abrirNota(l,iid);
   if(a==='foto'){if(!lleno(it)){toast('Escribe primero la tarea');return;}
     const f=$('#fCam');f.value='';f.onchange=async()=>{const x=f.files[0];if(!x)return;const s=await comprimir(x);if(!s)return;
-      const n=it.nota||{txt:'',imgs:[]};it.nota={txt:n.txt||'',imgs:(n.imgs||[]).concat(s)};tocar(l,it);pintar();toast('Foto guardada en «'+(it.txt.length>28?it.txt.slice(0,28)+'…':it.txt)+'»');};f.click();}
+      if(bloqueada(l)){const u=yo(l);it.notas=it.notas||{};const n=it.notas[u]||{};it.notas[u]={txt:n.txt||'',imgs:(n.imgs||[]).concat(s),t:Date.now()};}
+      else{const n=it.nota||{txt:'',imgs:[]};it.nota={txt:n.txt||'',imgs:(n.imgs||[]).concat(s)};}tocar(l,it);pintar();toast('Foto guardada en «'+(it.txt.length>28?it.txt.slice(0,28)+'…':it.txt)+'»');};f.click();}
 }
-function abrirNota(l,iid){const n=(l.items[iid]||{}).nota||{};S.modal={tipo:'nota',lid:l.id,iid,txt:n.txt||'',imgs:(n.imgs||[]).slice()};pintar();}
+/* Con la lista bloqueada, cada persona escribe su propia parte de la nota (it.notas[id]); la nota principal la editan el dueño y, sin bloqueo, todos. */
+function abrirNota(l,iid){const it=l.items[iid]||{},dest=bloqueada(l)?yo(l):'';const n=dest?((it.notas||{})[dest]||{}):(it.nota||{});S.modal={tipo:'nota',lid:l.id,iid,dest,txt:n.txt||'',imgs:(n.imgs||[]).slice()};pintar();}
 /* Tareas por las que pasan las flechas de la nota: las que tienen texto, en el orden de la lista (o del tablero). */
 function vecina(l,iid,d){const v=items(l).filter(lleno);const i=v.findIndex(x=>x.id===iid);return i<0?null:v[i+d]||null;}
+/* Barra de arriba: sin selección solo filtro (y ordenar en tableros); con selección, cuenta para salir, borrar, mover, ✓ y ✕. Quien recibe solo marca. */
+function barraHerr(l){const ns=[...S.sel].filter(id=>l.items[id]).length,rec=l.recibida,tab=esTab(l);
+  let h='<div class="herr">';
+  if(ns)h+=`<button class="cuenta" data-h="salir" aria-label="Quitar selección">${SVG.no.replace('<svg','<svg width="18" height="18"')}${ns}</button>`
+    +(rec?'':`<button data-h="borrar" aria-label="Borrar">${SVG.borrar}</button><button data-h="mover" aria-label="Mover">${SVG.mover}</button>`)
+    +`<button data-h="hecho" aria-label="Marcar hechas" style="color:var(--ok)">${SVG.ok.replace('<svg','<svg width="24" height="24"')}</button><button data-h="cancelado" aria-label="Marcar canceladas" style="color:var(--no)">${SVG.no.replace('<svg','<svg width="22" height="22"')}</button>`;
+  h+='<span class="sep"></span>';
+  if(!rec)h+=`<button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button>`;
+  if(tab)h+=`<button data-h="ordenar" aria-label="Ordenar">${SVG.ordenar}</button>`;
+  h+='</div>';return (ns||!rec||tab)?h:'';}
+/* Mantener tocada una tarea la selecciona; con selección activa, un toque corto suma o quita. */
+function toqueLargo(l,m){let tm=null,x0=0,y0=0;
+  m.oncontextmenu=e=>{if(e.target.closest('[data-i]'))e.preventDefault();};
+  m.onpointerdown=e=>{S.lp=0;const f=e.target.closest('[data-i]');if(!f||e.target.closest('button:not(.cat),.arr'))return;x0=e.clientX;y0=e.clientY;clearTimeout(tm);
+    tm=setTimeout(()=>{tm=null;S.lp=Date.now();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.add(id);try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}const a=document.activeElement;if(a&&a.blur)a.blur();pintar();},500);};
+  m.onpointermove=e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10){clearTimeout(tm);tm=null;}};
+  m.onpointerup=m.onpointercancel=()=>{clearTimeout(tm);tm=null;};
+  m._l=l; if(m._tl)return; m._tl=1;
+  m.addEventListener('click',e=>{const l=m._l;if(!l||S.vista!=='lista')return;if(S.lp&&Date.now()-S.lp<1500){S.lp=0;e.preventDefault();e.stopPropagation();return;}S.lp=0;
+    if(!S.sel.size)return;const f=e.target.closest('[data-i]');if(!f||e.target.closest('.sel,.arr'))return;
+    e.preventDefault();e.stopPropagation();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);pintar();},true);}
 function herramienta(l,h){
+  if(h==='salir'){S.sel.clear();return pintar();}
   if(h==='auto'){l.auto=!l.auto;l.t=Date.now();if(l.auto)acomodar(l);cambio(l);pintar();return toast(l.auto?'Pendientes arriba, hechas y canceladas al final':'Orden libre');}
   if(h==='ordenar'){S.modal={tipo:'ordenar',lid:l.id};return pintar();}
   const sel=[...S.sel].filter(id=>l.items[id]);
@@ -557,7 +615,7 @@ function herramienta(l,h){
     S.sel.clear();cambio(l);pintar();
     toast(sel.length+(sel.length===1?' borrado':' borrados'),'Deshacer',()=>{for(const it of copia){it.t=Date.now();l.items[it.id]=it;delete l.quit[it.id];}cambio(l);pintar();});return;}
   if(h==='hecho'||h==='cancelado'){const todos=sel.every(id=>l.items[id].est===h);
-    for(const id of sel){const it=l.items[id];if(!lleno(it))continue;it.est=todos?'':h;it.t=Date.now();}if(l.auto)acomodar(l);S.sel.clear();cambio(l);return pintar();}
+    let n=0;for(const id of sel){const it=l.items[id];if(!lleno(it))continue;marcar(l,it,todos?'':h);n++;}if(l.auto)acomodar(l);S.sel.clear();cambio(l);pintar();return toast(n+(todos?' desmarcada'+(n===1?'':'s'):(h==='hecho'?' hecha':' cancelada')+(n===1?'':'s')));}
   if(h==='mover'){S.modal={tipo:'mover',lid:l.id};pintar();}
 }
 /* Pendientes arriba, luego hechas, al final canceladas y los espacios vacíos (en tableros, dentro de cada sección). */
@@ -591,7 +649,14 @@ function tomarFoto(l){if(S.snapId!==l.id){S.snapId=l.id;S.snap=JSON.parse(JSON.s
 function cerrarModal(){S.modal=null;pintar();}
 function guardarNota(){const md=S.modal;const l=L[md.lid];const it=l&&l.items[md.iid];if(!it)return;
   const n=(md.txt||'').trim()||md.imgs.length?{txt:md.txt||'',imgs:md.imgs}:null;
+  if(md.dest){const v=(it.notas||{})[md.dest]||null;if(JSON.stringify(n)!==JSON.stringify(v&&{txt:v.txt,imgs:v.imgs})){it.notas=Object.assign({},it.notas||{});if(n)it.notas[md.dest]=Object.assign(n,{t:Date.now()});else delete it.notas[md.dest];tocar(l,it);}return;}
   if(JSON.stringify(n)!==JSON.stringify(it.nota||null)){it.nota=n;tocar(l,it);}}
+const ENOMBRE={hecho:'✓ hecha',cancelado:'✕ cancelada','':'desmarcada'};
+function otrasNotas(l,it,md){const zs=[];let h='';const sec=(t,n)=>{if(!notaLlena(n))return;h+=`<div class="otra"><h4>${esc(t)}</h4>${(n.txt||'').trim()?`<div class="txo">${esc(n.txt)}</div>`:''}${(n.imgs||[]).length?`<div class="imgs">${n.imgs.map(s=>{zs.push(s);return `<div class="im"><img src="${s}" data-zo="${zs.length-1}" alt=""></div>`;}).join('')}</div>`:''}</div>`;};
+  if(md.dest)sec(l.recibida?'Nota principal':'Nota',it.nota);
+  for(const[u,n]of Object.entries(it.notas||{}).sort((a,b)=>numU(l,a[0])-numU(l,b[0])))if(u!==md.dest)sec(nomU(l,u),n);
+  if(!l.recibida&&(it.reg||[]).length)h+=`<div class="otra"><h4>Registro</h4><div class="reg">${it.reg.slice().reverse().map(g=>`${ENOMBRE[g.e]||g.e} · ${esc(nomU(l,g.u))} · ${new Date(g.t).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}`).join('<br>')}</div></div>`;
+  S.zOtras=zs;return h;}
 const LINK=/(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+)/gi;
 function pintarCapa(){
   const c=$('#capa'), md=S.modal; let h='';
@@ -604,9 +669,9 @@ function pintarCapa(){
   else if(md&&md.tipo==='nota'){
     const it=L[md.lid].items[md.iid];
     h=`<div class="fondo"></div><div class="hojaV"><div class="cab"><button class="ic x" id="nX" aria-label="Descartar">${SVG.xG}</button><button class="ic fl${vecina(L[md.lid],md.iid,-1)?'':' apag'}" id="nAnt" aria-label="Tarea anterior">${SVG.izq}</button><span class="t">${esc(it.txt||'')}</span><button class="ic fl${vecina(L[md.lid],md.iid,1)?'':' apag'}" id="nSig" aria-label="Tarea siguiente">${SVG.der}</button><button class="ic v" id="nV" aria-label="Guardar">${SVG.okG}</button></div>
-      <div class="cuerpo"><textarea class="nota" id="nTx" placeholder="Escribe, pega un enlace o una imagen">${esc(md.txt)}</textarea>
+      <div class="cuerpo">${md.dest?`<h4 style="margin:0 0 6px;font-size:13px;color:var(--acento)">${esc(nomU(L[md.lid],md.dest))}</h4>`:''}<textarea class="nota" id="nTx" placeholder="Escribe, pega un enlace o una imagen">${esc(md.txt)}</textarea>
       <div class="imgs" id="nIm"></div><div class="links" id="nLk"></div>
-      <button class="btn" id="nImg">${SVG.img} Imagen</button></div></div>`;}
+      <button class="btn" id="nImg">${SVG.img} Imagen</button>${otrasNotas(L[md.lid],it,md)}</div></div>`;}
   else if(md&&md.tipo==='mover'){
     const otras=Object.values(L).filter(x=>!x.borrada&&x.id!==md.lid).sort((a,b)=>(b.t||0)-(a.t||0));
     const lo=L[md.lid];
@@ -621,7 +686,8 @@ function pintarCapa(){
     const ec=S.estC[l.id];
     h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Compartir «${esc(l.nombre||'Sin nombre')}»</span><span class="ic"></span></div><div class="cuerpo">`
       +(cp&&ec&&ec.err?`<div class="aviso">No se pudo sincronizar: ${esc(ec.err)}.</div>`:'')
-      +(cp?`<button class="opc" data-cp="enlace">Enviar el enlace otra vez<small>Quien lo abra trabaja esta lista contigo y ven los cambios del otro.</small></button>`
+      +(cp?`<button class="opc" data-cp="copiar">Copiar el enlace<small>Para pegarlo donde quieras; abre la lista directo.</small></button>`
+          +`<button class="opc" data-cp="enlace">Enviar el enlace otra vez<small>Quien lo abra trabaja esta lista contigo y ven los cambios del otro.</small></button>`
           +`<button class="opc" data-cp="copia">Enviar solo una copia<small>Texto de la lista, sin sincronizar.</small></button>`
           +`<button class="opc" data-cp="dejar" style="color:var(--no)">${l.recibida?'Salir de la lista compartida<small>Te quedas con tu copia; ya no ves los cambios.</small>':'Dejar de compartir<small>La otra persona se queda con su copia, sin cambios nuevos.</small>'}</button>`
          :`<button class="opc" data-cp="juntos">Trabajar juntos<small>Envías un enlace: la otra persona trabaja solo esta lista y ambos ven los cambios.</small></button>`
@@ -642,7 +708,7 @@ function pintarCapa(){
       $('#nLk').innerHTML=(md.txt.match(LINK)||[]).map(u=>`<a href="${esc(/^www\./i.test(u)?'https://'+u:u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join('');
       c.querySelectorAll('[data-qi]').forEach(b=>b.onclick=()=>{md.imgs.splice(+b.dataset.qi,1);pintarExtras();});
       c.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{S.zoom=md.imgs[+b.dataset.z];pintar();});};
-    pintarExtras();
+    pintarExtras(); c.querySelectorAll('[data-zo]').forEach(b=>b.onclick=()=>{S.zoom=S.zOtras[+b.dataset.zo];pintar();});
     t.oninput=()=>{md.txt=t.value;clearTimeout(t._t);t._t=setTimeout(pintarExtras,300);};
     t.onpaste=async e=>{const fs=[...(e.clipboardData||{}).items||[]].filter(x=>x.type.startsWith('image/')).map(x=>x.getAsFile());if(!fs.length)return;e.preventDefault();for(const f of fs){const s=await comprimir(f);if(s)md.imgs.push(s);}pintarExtras();};
     $('#nImg').onclick=()=>{const f=$('#fImg');f.value='';f.onchange=async()=>{for(const x of f.files){const s=await comprimir(x);if(s)md.imgs.push(s);}pintarExtras();};f.click();};
@@ -692,6 +758,7 @@ async function copiarLista(l){const sel=items(l).filter(it=>lleno(it)&&S.sel.has
 function textoLista(l){if(esTab(l))return (l.nombre||'Tablero')+'\n'+secs(l).map(sc=>'\n'+(sc.nombre||'Sección').toUpperCase()+'\n'+deSec(l,sc.id).filter(lleno).map(lineaTxt).join('\n')).join('\n');return (l.nombre||'Lista')+'\n'+items(l).filter(lleno).map(it=>(it.est==='hecho'?'✓ ':it.est==='cancelado'?'✗ ':'○ ')+(it.cat?it.cat+' ':'')+it.txt+(it.nota&&it.nota.txt?' — '+it.nota.txt.replace(/\n/g,' '):'')).join('\n');}
 async function compartir(l,op){
   if(op==='copia'){S.modal=null;pintar();return enviar(l.nombre,textoLista(l));}
+  if(op==='copiar'){S.modal=null;pintar();try{await navigator.clipboard.writeText(enlace(l.comp));toast('Enlace copiado');}catch(e){toast('No se pudo copiar');}return;}
   if(op==='enlace'){S.modal=null;pintar();return enviarEnlace(l);}
   if(op==='dejar'){const c=l.comp;
     if(!l.recibida){try{const d=await leer(GC,c.tok,GC.carpeta+'/'+c.id+'.json');await escribir(GC,c.tok,GC.carpeta+'/'+c.id+'.json',{revocada:true},d.sha,'Deja de compartir');}catch(e){return toast('Sin conexión: inténtalo con señal');}}
@@ -710,7 +777,7 @@ async function abrirEnlace(){const m=decodeURIComponent(location.hash).match(/^#
   history.replaceState(null,'',location.pathname+location.search);
   const[_,id,key,tok]=m; let l=Object.values(L).find(x=>x.comp&&x.comp.id===id);
   if(l&&!l.recibida)setTimeout(()=>toast('Esta lista es tuya: el enlace es para la otra persona'),300);
-  if(!l){l={id:'r-'+id.slice(0,12),nombre:'Cargando…',t:0,creada:new Date().toISOString(),items:{},quit:{},recibida:true,comp:{id,key,tok,mia:false}};L[l.id]=l;guardar();}
+  if(!l){l={id:'r-'+id.slice(0,12),nombre:'Cargando…',t:0,creada:new Date().toISOString(),items:{},quit:{},recibida:true,parts:{},comp:{id,key,tok,mia:false,uid:nid()}};L[l.id]=l;guardar();}
   S.vista='lista';S.lista=l.id;}
 
 /* ---------- Ajustes ---------- */
