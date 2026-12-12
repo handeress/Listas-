@@ -10,7 +10,9 @@ Listas de chequeo personales de Andrés: mercado, herramientas para llevar, comp
 
 - Inicio: listas, buscar y **+** para crear. Mantener presionada una lista → borrar.
 - Fila: círculo de selección · categoría (ícono; toca para elegir) · texto · ✓ hecho · ✕ cancelado · **+** nota (texto, enlaces, imágenes; se ve en color si tiene algo).
-- Flechas de arriba: ordenan por categoría, texto, hecho o cancelado (otra vez = al revés). El círculo de arriba selecciona todo.
+- Flechas de arriba: ordenan por hecho o cancelado (otra vez = al revés). Con «Filtrar grupos» encendido ordenan dentro de cada grupo.
+- Debajo de la búsqueda, en letra tenue: «Guardando…», «Guardado» y luego la fecha y hora del último guardado en GitHub (sin señal: «En el aparato · sin señal»).
+- Grupos (listas, no tableros): botón de capas → nombre y ✓; ahí se renombran, se cambia el color (tocar el punto) y se borran. Con tareas seleccionadas sale arriba el desplegable de grupo. «Filtrar grupos»: organiza por grupos con título (contador, plegable, + para agregar ahí; toque largo selecciona el grupo); al apagarlo vuelve al orden de creación. Ojo: pinta cada tarea con el color de su grupo sin cambiar el orden. Filtrar y ojo se guardan solo en ese aparato.
 - Botones con selección: borrar (con deshacer), marcar hecho, marcar cancelado, mover a otra lista.
 - **+10** agrega espacios. Compartir: «Trabajar juntos» (enlace sincronizado), «Enviar solo una copia» (texto), «Dejar de compartir».
 
@@ -19,6 +21,8 @@ Listas de chequeo personales de Andrés: mercado, herramientas para llevar, comp
 Se crean con el **+ cuadrado** del inicio (el redondo crea listas). Tienen secciones con título editable y plegable, y tarjetas en 2 columnas (más en el PC): círculo de selección, + de nota, ícono grande, nombre, detalle corto, ✓ y ✕. Hay «+ tarjeta» al final de cada sección y «+ sección» al final. Mover sirve para cambiar de sección o pasar a otra lista o tablero. La flecha ↑↓ ordena cada sección. Una sección sin tarjetas llenas se puede quitar con la ✕ roja.
 
 En el archivo: `"tipo":"tablero"`, `"secs":{"<id>":{"id","nombre","o","t"}}` y cada ítem lleva `"sec"` y `"sub"` (detalle). Claude puede mandar un tablero por el buzón: `{"tipo":"tablero","nombre":"…","secciones":[{"nombre":"…","items":[{"txt":"…","cat":"🔦","sub":"…"}]}]}`.
+
+En el archivo, grupos: `"grupos":{"<id>":{"id","nombre","c","o","t"}}` (c = color 0–7) y cada ítem lleva `"g"`.
 
 ## Formato de una lista (`listas-personales/<id>.json`, lo escribe la app)
 
@@ -62,6 +66,7 @@ Subir `VERSION` en index.html y `CACHE` en sw.js en cada cambio. Para actualizar
 
 ## 1.17 (30-nov-2026) · Subidas agrupadas
 Los cambios ya no suben uno por uno (2,5 s después de cada toque): se juntan y suben a lo sumo cada 20 s mientras se edita (6 s si la lista es compartida), y de una al tocar Guardar, al salir de la app o al ocultarla. La espera no se alarga con más cambios. Si llega un cambio mientras se está subiendo, se vuelve a subir 3 s después. Probado: 10 cambios en 12 s → 1 subida (antes ~10).
+- 1.25 (12/12/2026): línea de guardado bajo la búsqueda; grupos por lista (crear, renombrar, color, borrar; asignar con el desplegable al seleccionar); «Filtrar grupos» en texto reemplaza el embudo en listas (se quitó «pendientes arriba»; queda en tableros); ojo de colores por grupo; se quitaron de la fila de flechas el orden por número, seleccionar todo y el orden por nombre; arrastrar solo dentro del grupo; copiar lleva títulos de grupo.
 - 1.24 (04/12/2026): botón Instalar (flecha abajo) arriba a la derecha para quien recibe una lista: en Chrome/Vivaldi abre el instalador; en iPhone, Firefox o Samsung muestra los pasos. Así la abre siempre, aun sin señal, y se pone al día cuando vuelve internet. Guarda en el aparato de una al ocultar, recargar o cerrar (antes se podía perder el último cuarto de segundo). En la app instalada sin listas sale un campo para pegar el enlace compartido (el iPhone guarda la app instalada aparte de Safari).
 - 1.23 (04/12/2026): la nota sube encima del teclado (Firefox y otros navegadores tapaban lo escrito); listas sin emojis de categoría (los tableros conservan su ícono; los datos no se borran); quien solo recibe listas ve el tema claro por defecto (se puede cambiar en Ajustes).
 - 1.22 (04/12/2026): mantener tocada una tarea o tarjeta la selecciona; con selección, arriba junto al filtro: cuenta (toca para salir), borrar, mover, ✓ y ✕ en bloque (quien recibe: solo ✓ y ✕); el círculo hace lo mismo; atrás quita la selección. Listas compartidas: cada persona que abre el enlace queda como Usuario 1, 2… (parts: {id: hora de entrada}); desde la tercera, el nombre de las tareas queda bloqueado para todos los que la recibieron (no para el dueño); pueden agregar tareas (salen con U#, solo las edita quien las creó), marcar ✓/✕ y escribir su propia parte de la nota (it.notas[id]); el dueño ve en la nota el registro de quién marcó (it.reg). Compartidas suben 2 s después de cada cambio; envío con keepalive al cerrar; tareas que cambian desde otro aparato parpadean; "Copiar el enlace" en Compartir; aviso si se abre dentro del navegador de Facebook/Instagram/TikTok.
