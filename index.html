@@ -241,7 +241,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.25';
+const VERSION='1.26';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -267,6 +267,8 @@ const SVG={
   ordenar:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg>',
   grupos:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg>',
   ojo:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  escoba:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 3.5l-7 7"/><path d="M12.5 10.5l1.8 1.8c.7.7.7 1.8 0 2.5L13 16.1 7.9 11l1.3-1.3c.7-.7 1.8-.7 2.5 0z"/><path d="M7.9 11L3.5 15.4c1.2 2.6 2.5 3.9 5.1 5.1L13 16.1"/><path d="M6 18l2-2M8.8 19.6l1.6-1.6"/></svg>',
+  deshacer:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
   filtro:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg>',
   arr:'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>',
   copiar:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h2"/></svg>',
@@ -287,7 +289,7 @@ const demo=new URLSearchParams(location.search).has('demo');
 /* ---------- Estado ---------- */
 let L={};                       // listas por id
 let M={shas:{},pend:[],pendC:[],tok:'',tokC:''};  // meta local
-const S={flash:new Set(),estC:{},pleg:new Set((()=>{try{return JSON.parse(localStorage.getItem('listas_pleg')||'[]');}catch(e){return[];}})()),vista:'inicio',lista:null,q:'',sel:new Set(),modal:null,zoom:null,orden:{}};
+const S={flash:new Set(),estC:{},pleg:new Set((()=>{try{return JSON.parse(localStorage.getItem('listas_pleg')||'[]');}catch(e){return[];}})()),vista:'inicio',lista:null,q:'',sel:new Set(),modal:null,zoom:null,orden:{},desh:{}};
 let estadoSync='', claseSync='', ocupado=false, otraVez=false, tSync=null, tSyncHasta=0, tGuardar, repintar=false;
 /* Subidas agrupadas: los cambios se juntan y suben a lo sumo cada 20 s mientras se edita (6 s si la lista es
    compartida), y siempre al guardar, al salir de la app o al ocultarla. La espera nunca se alarga con más cambios. */
@@ -693,7 +695,9 @@ function barraHerr(l){const ns=[...S.sel].filter(id=>l.items[id]).length,rec=l.r
   if(tab){if(!rec)h+=`<button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button>`;h+=`<button data-h="ordenar" aria-label="Ordenar">${SVG.ordenar}</button>`;}
   else if(!ns){const hayG=grupos(l).length>0,v=vg(l);
     if(hayG)h+=`<button data-h="ojo" class="${v.ojo?'on':''}" aria-label="Ver colores de grupo">${SVG.ojo}</button>`;
-    if(!rec)h+=`<button data-h="grupos" aria-label="Grupos">${SVG.grupos}</button>`;
+    if(!rec)h+=`<button data-h="grupos" aria-label="Grupos">${SVG.grupos}</button>`
+      +`<button data-h="limpiar" aria-label="Limpiar hechas y canceladas">${SVG.escoba}</button>`
+      +`<button data-h="deshacer" class="${(S.desh[l.id]||[]).length?'':'apag'}" aria-label="Deshacer">${SVG.deshacer}</button>`;
     if(hayG)h+=`<button data-h="fgr" class="txb${v.g?' on':''}">Filtrar grupos</button>`;}
   h+='</div>';return (ns||!rec||tab||grupos(l).length)?h:'';}
 /* Mantener tocada una tarea la selecciona; con selección activa, un toque corto suma o quita. */
@@ -714,16 +718,28 @@ function herramienta(l,h){
   if(h==='fgr'){const on=!vg(l).g;ponVG(l,'g',on);if(!on&&!l.recibida){ordenCreacion(l);cambio(l);}pintar();return toast(on?'Organizada por grupos':'Orden de creación');}
   if(h==='auto'){l.auto=!l.auto;l.t=Date.now();if(l.auto)acomodar(l);cambio(l);pintar();return toast(l.auto?'Pendientes arriba, hechas y canceladas al final':'Orden libre');}
   if(h==='ordenar'){S.modal={tipo:'ordenar',lid:l.id};return pintar();}
+  if(h==='limpiar'){const fuera=items(l).filter(it=>lleno(it)&&(it.est==='hecho'||it.est==='cancelado'));
+    if(!fuera.length)return toast('No hay hechas ni canceladas');quitarItems(l,fuera.map(it=>it.id));
+    return toast(fuera.length+(fuera.length===1?' quitada':' quitadas'),'Deshacer',()=>deshacer(l));}
+  if(h==='deshacer'){if(!(S.desh[l.id]||[]).length)return toast('Nada para deshacer');return deshacer(l);}
   const sel=[...S.sel].filter(id=>l.items[id]);
   if(!sel.length)return toast('Selecciona ítems con el círculo');
-  if(h==='borrar'){const copia=sel.map(id=>l.items[id]);const ahora=Date.now();
-    for(const id of sel){delete l.items[id];l.quit=l.quit||{};l.quit[id]=ahora;}
-    S.sel.clear();cambio(l);pintar();
-    toast(sel.length+(sel.length===1?' borrado':' borrados'),'Deshacer',()=>{for(const it of copia){it.t=Date.now();l.items[it.id]=it;delete l.quit[it.id];}cambio(l);pintar();});return;}
+  if(h==='borrar'){S.sel.clear();quitarItems(l,sel);
+    toast(sel.length+(sel.length===1?' borrado':' borrados'),'Deshacer',()=>deshacer(l));return;}
   if(h==='hecho'||h==='cancelado'){const todos=sel.every(id=>l.items[id].est===h);
     let n=0;for(const id of sel){const it=l.items[id];if(!lleno(it))continue;marcar(l,it,todos?'':h);n++;}if(l.auto&&esTab(l))acomodar(l);S.sel.clear();cambio(l);pintar();return toast(n+(todos?' desmarcada'+(n===1?'':'s'):(h==='hecho'?' hecha':' cancelada')+(n===1?'':'s')));}
   if(h==='mover'){S.modal={tipo:'mover',lid:l.id};pintar();}
 }
+/* 1.26: borrar en bloque y la escoba guardan lo quitado y el orden de antes; el botón Deshacer los devuelve, del último al primero (solo en esta sesión). */
+function quitarItems(l,ids){const orden=items(l).map(it=>it.id),copia=ids.map(id=>l.items[id]).filter(Boolean),ahora=Date.now();
+  for(const it of copia){delete l.items[it.id];l.quit=l.quit||{};l.quit[it.id]=ahora;}
+  (S.desh[l.id]=S.desh[l.id]||[]).push({orden,copia});if(S.desh[l.id].length>20)S.desh[l.id].shift();
+  if(!esTab(l))renumerar(l,items(l));cambio(l);pintar();}
+function deshacer(l){const p=(S.desh[l.id]||[]).pop();if(!p)return;const ahora=Date.now();
+  for(const it of p.copia){if(l.items[it.id])continue;it.t=ahora;l.items[it.id]=it;if(l.quit)delete l.quit[it.id];}
+  const pos=new Map(p.orden.map((id,i)=>[id,i]));const todos=Object.values(l.items);
+  if(!esTab(l))renumerar(l,todos.slice().sort((a,b)=>(pos.has(a.id)?pos.get(a.id):1e6+a.o)-(pos.has(b.id)?pos.get(b.id):1e6+b.o)));
+  cambio(l);pintar();toast(p.copia.length+(p.copia.length===1?' recuperada':' recuperadas'));}
 /* Pendientes arriba, luego hechas, al final canceladas y los espacios vacíos (en tableros, dentro de cada sección). */
 function acomodar(l){const r=e=>e==='hecho'?1:e==='cancelado'?2:0;
   const g=arr=>[...arr.filter(lleno).sort((a,b)=>r(a.est)-r(b.est)||a.o-b.o),...arr.filter(x=>!lleno(x))];
