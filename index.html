@@ -232,6 +232,24 @@ html[data-tema="taupe"] .it.hecho.gcol{background:color-mix(in srgb,var(--gc) 45
 .nuevoG{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .nuevoG .campo{flex:1}
 .nuevoG .ok2{width:50px;height:46px;display:grid;place-items:center;color:var(--ok);border:1px solid var(--linea);border-radius:10px;background:var(--hoja)}
+/* 1.28: las tachadas (✕) con el mismo fondo hundido que las hechas; el ✕ queda en rojo apagado */
+.it.cancelado{background:#fcfaf6}
+.it.cancelado>*:not(.no),.tj.cancelado .tj-a,.tj.cancelado .cat,.tj.cancelado .ok,.tj.cancelado .tj-sub{opacity:.45}
+.it.cancelado .tx,.tj.cancelado .tx{color:#8f877c}
+.tj.cancelado{opacity:1;background:#fcfaf6}
+.it.cancelado>.mas.on,.tj.cancelado .tj-a .mas.on{opacity:1!important}
+html[data-tema="taupe"] .it.cancelado,html[data-tema="taupe"] .tj.cancelado{background:var(--hun);box-shadow:inset 0 2px 5px rgba(0,0,0,.45)}
+html[data-tema="taupe"] .tj.cancelado{box-shadow:inset 0 3px 8px rgba(0,0,0,.5)}
+html[data-tema="taupe"] .it.cancelado>*:not(.no),html[data-tema="taupe"] .tj.cancelado .tj-a,html[data-tema="taupe"] .tj.cancelado .ok,html[data-tema="taupe"] .tj.cancelado .tj-sub{opacity:1;color:var(--hunTx)}
+html[data-tema="taupe"] .it.cancelado .tx,html[data-tema="taupe"] .tj.cancelado .tx{color:var(--hunTx)}
+html[data-tema="taupe"] .it.cancelado .tx{border-bottom-color:#61594f}
+html[data-tema="taupe"] .it.cancelado svg,html[data-tema="taupe"] .tj.cancelado .ok svg,html[data-tema="taupe"] .tj.cancelado .mas svg{color:var(--hunTx);opacity:1}
+html[data-tema="taupe"] .it.cancelado .circ,html[data-tema="taupe"] .tj.cancelado .circ{border-color:var(--hunTx)}
+html[data-tema="taupe"] .it.cancelado .no.on svg,html[data-tema="taupe"] .tj.cancelado .no.on svg{color:#94716a;opacity:1}
+html[data-tema="taupe"] .it.cancelado .cat,html[data-tema="taupe"] .tj.cancelado .cat{opacity:.5}
+html[data-tema="taupe"] .it.cancelado .num,html[data-tema="taupe"] .it.cancelado .arr{color:var(--hunTx)}
+.it.cancelado.gcol{background:color-mix(in srgb,var(--gc) 45%,#fcfaf6)}
+html[data-tema="taupe"] .it.cancelado.gcol{background:color-mix(in srgb,var(--gc) 45%,var(--hun))}
 </style>
 </head>
 <body>
@@ -245,7 +263,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.27';
+const VERSION='1.28';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -759,6 +777,8 @@ function ordenar(l,c){
   const idx=e=>{const i=CATS.findIndex(x=>x[0]===e);return i<0?999:i;};
   const grupo=arr=>{const llenos=arr.filter(lleno),vacios=arr.filter(it=>!lleno(it));
   const k={num:it=>it.n||1e9,cat:it=>idx(it.cat),txt:it=>(it.txt||'').toLowerCase(),hecho:it=>it.est==='hecho'?0:1,cancelado:it=>it.est==='cancelado'?0:1}[c];
+  /* 1.28: la flecha del ✓ ordena 1.º sin marcar, 2.º ✓, 3.º ✕; al tocarla otra vez 1.º ✓, 2.º sin marcar, 3.º ✕. */
+  if(c==='hecho'){const r=it=>it.est==='cancelado'?2:(it.est==='hecho')===(d>0)?1:0;llenos.sort((a,b)=>r(a)-r(b)||(a.o-b.o));return[...llenos,...vacios];}
   llenos.sort((a,b)=>{const x=k(a),y=k(b);const r=typeof x==='number'?x-y:x.localeCompare(y,'es');return r*d||(a.o-b.o);});return[...llenos,...vacios];};
   renumerar(l,esTab(l)?secs(l).flatMap(sc=>grupo(deSec(l,sc.id))):grupo(items(l))); cambio(l); pintar();
 }
