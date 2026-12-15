@@ -263,7 +263,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.28';
+const VERSION='1.29';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -568,10 +568,8 @@ function pintarInicio(){
     b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(tm);
     b.oncontextmenu=e=>e.preventDefault();
     b.onclick=()=>{if(largo)return;S.vista='lista';S.lista=b.dataset.l;S.sel.clear();scrollTo(0,0);pintar();};});
-  /* 1.27: papelera en cada fila; primer toque pregunta, el segundo borra (con Deshacer). */
+  /* 1.29: papelera en cada fila; borra al primer toque (con Deshacer). */
   document.querySelectorAll('[data-bl]').forEach(b=>b.onclick=e=>{e.stopPropagation();const l=L[b.dataset.bl];if(!l)return;
-    if(!b._ok){document.querySelectorAll('[data-bl].ok').forEach(x=>{x._ok=0;x.classList.remove('ok');x.innerHTML=SVG.borrar;});
-      b._ok=1;b.classList.add('ok');b.textContent='¿Borrar?';clearTimeout(b._tm);b._tm=setTimeout(()=>{b._ok=0;b.classList.remove('ok');b.innerHTML=SVG.borrar;},4000);return;}
     l.borrada=true;l.t=Date.now();cambio(l);pintar();toast('«'+(l.nombre||'Sin nombre')+'» borrada','Deshacer',()=>{l.borrada=false;l.t=Date.now();cambio(l);pintar();});});
   const be=$('#bEnlaceC');if(be)be.onclick=async()=>{const v=($('#enlaceC').value||'').trim();const m=v.match(/#u=[\w.-]+/);if(!m)return toast('Ese no es un enlace de Listas');if(!navigator.onLine)toast('Sin señal: la lista se llena cuando vuelva internet');location.hash=m[0].slice(1);};  // lo abre el hashchange
 }
@@ -897,7 +895,6 @@ function pintarCapa(){
   if(md.tipo==='compartir')c.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>compartir(L[md.lid],b.dataset.cp));
   if(md.tipo==='opcLista')c.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const l=L[md.lid];
     if(b.dataset.ol==='abrir'){S.modal=null;S.vista='lista';S.lista=l.id;return pintar();}
-    if(!b._ok){b._ok=1;b.innerHTML='Toca otra vez para borrar «'+esc(l.nombre||'Sin nombre')+'»';return;}
     l.borrada=true;l.t=Date.now();cambio(l);S.modal=null;pintar();toast('Lista borrada','Deshacer',()=>{l.borrada=false;l.t=Date.now();cambio(l);pintar();});});
 }
 function moverA(origen,destino){const lo=L[origen];const sel=[...S.sel].filter(id=>lo.items[id]);

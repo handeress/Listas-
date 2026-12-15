@@ -66,6 +66,7 @@ Subir `VERSION` en index.html y `CACHE` en sw.js en cada cambio. Para actualizar
 
 ## 1.17 (30-nov-2026) · Subidas agrupadas
 Los cambios ya no suben uno por uno (2,5 s después de cada toque): se juntan y suben a lo sumo cada 20 s mientras se edita (6 s si la lista es compartida), y de una al tocar Guardar, al salir de la app o al ocultarla. La espera no se alarga con más cambios. Si llega un cambio mientras se está subiendo, se vuelve a subir 3 s después. Probado: 10 cambios en 12 s → 1 subida (antes ~10).
+- 1.29 (14/12/2026): borrar una lista (papelera o «Borrar la lista») ya no pide confirmación; queda Deshacer en el aviso.
 - 1.28 (14/12/2026): flecha del ✓: primer toque 1.º sin marcar, 2.º ✓, 3.º ✕; segundo toque 1.º ✓, 2.º sin marcar, 3.º ✕. Las tachadas (✕) con el mismo fondo hundido que las hechas.
 - 1.27 (14/12/2026): papelera en cada fila de la página principal para eliminar la lista o tablero (primer toque muestra «¿Borrar?», el segundo borra; aviso con Deshacer).
 - 1.26 (14/12/2026): escoba en la barra de la lista (quita de una todas las hechas y canceladas) y botón Deshacer entre la escoba y «Filtrar grupos» (devuelve lo último quitado con la escoba o con borrar en bloque, en su orden; hasta 20 pasos, solo en esa sesión).
