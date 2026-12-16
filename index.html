@@ -54,6 +54,7 @@ main{max-width:720px;margin:0 auto;padding:0 10px 110px}
 .tx.bloq{border-bottom-color:transparent!important}
 .it,.tj{-webkit-touch-callout:none}
 .selmodo .tx,.selmodo .tj-sub{pointer-events:none}
+.selmodo .arr{touch-action:auto}
 .herr .cuenta{min-width:64px;width:auto;padding:0 10px;gap:6px;display:flex;align-items:center;font-weight:700;color:var(--acento)}
 .it.flash,.tj.flash{animation:flash 2.4s ease-out}
 @keyframes flash{0%,40%{box-shadow:inset 0 0 0 2px var(--acento)}100%{box-shadow:inset 0 0 0 2px transparent}}
@@ -175,8 +176,12 @@ html[data-tema="taupe"] .mas.on .notaI{color:#e8743b!important}
 .aj a{color:var(--acento)}
 
 .top .ic.v{color:var(--ok)} .top .ic.x{color:var(--no)} .top .ic.apag{opacity:.25}
+/* 1.31: el ✓ se hunde al tocarlo; aviso encima del teclado */
+.top .ic.v{border-radius:13px;transition:transform .12s,box-shadow .12s,background .12s}
+.top .ic.v:active,.top .ic.v.hund{opacity:1;transform:scale(.9);background:rgba(0,0,0,.16);box-shadow:inset 0 3px 7px rgba(0,0,0,.45)}
+.top .ic{flex:none} .top:has(#bNuevaT) .buscar{padding:9px 10px}
 .engr{color:var(--gris)} .engr.pend{color:#d97706} .engr.err{color:var(--no)}
-#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;display:flex;gap:14px;align-items:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:92vw}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom) + var(--tecl,0px));transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;display:flex;gap:14px;align-items:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:92vw}
 #toast.on{opacity:1;pointer-events:auto}
 #toast button{color:#fdba74;font-weight:700}
 
@@ -266,7 +271,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.30';
+const VERSION='1.31';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -529,9 +534,10 @@ function pintar(){
 function barraArriba(atras,ph){$('#top').innerHTML=(atras?`<button class="ic" id="bAtras" aria-label="Inicio" title="Inicio">${SVG.casa}</button>`:'')
   +`<input class="buscar" id="q" type="search" placeholder="${ph}" value="${esc(S.q)}" autocomplete="off">`
   +(atras?`<button class="ic x${S.sucio?'':' apag'}" id="bDesc" aria-label="Descartar">${SVG.xG.replace(/28/g,'24')}</button><button class="ic v${S.sucio?'':' apag'}" id="bGuar" aria-label="Guardar">${SVG.okG.replace(/30/g,'26')}</button>`:'')
+  +(atras&&S.vista==='lista'?`<button class="ic" id="bNuevaT" aria-label="Nueva lista" title="Nueva lista">${SVG.masG.replace(/30/g,'26')}</button>`:'')
   +`<button class="ic engr" id="bAj" aria-label="Ajustes">${SVG.engr}</button><div class="guard" id="guard"></div>`;
   const bd=$('#bDesc');if(bd){bd.onclick=descartar;$('#bGuar').onclick=guardarLista;}
-  const b=$('#bAtras');if(b)b.onclick=irInicio;
+  const b=$('#bAtras');if(b)b.onclick=irInicio;const bn=$('#bNuevaT');if(bn)bn.onclick=abrirNueva;
   $('#bAj').onclick=()=>{S.vista='ajustes';pintar();};
   const q=$('#q');q.oninput=()=>{S.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{const p=q.selectionStart;pintar();const n=$('#q');n.focus();try{n.setSelectionRange(p,p);}catch(e){}},250);};}
 
@@ -549,6 +555,9 @@ const puedeInstalar=()=>!demo&&!enApp()&&/Android|iPhone|iPad|iPod/i.test(naviga
 async function instalarC(){const ev=window.instEv;
   if(ev){ev.prompt();let r=null;try{r=await ev.userChoice;}catch(_){}window.instEv=null;if(r&&r.outcome==='accepted'){window.instalada=true;const c=$('#bInstC');if(c)c.remove();toast('Instalada: ábrela desde el ícono Listas, funciona sin señal');}return;}
   S.modal={tipo:'inst'};pintar();}
+/* Lista nueva desde el inicio o desde otra lista; si la abierta está vacía y sin nombre, se usa esa. */
+function abrirNueva(){const ac=S.vista==='lista'&&L[S.lista];if(ac&&!esTab(ac)&&!ac.nombre&&!items(ac).some(lleno)){const n=$('#nombre');n&&n.focus();return;}
+  const l=nuevaLista('');cambio(l);S.vista='lista';S.lista=l.id;S.q='';S.sel.clear();S.foco='nombre';scrollTo(0,0);pintar();}
 function pintarInicio(){
   barraArriba(false,'Buscar');
   const q=S.q.trim().toLowerCase();
@@ -565,7 +574,7 @@ function pintarInicio(){
   if(!q&&!ls.length&&enApp()&&!demo)h+=`<div class="pegar"><label>¿Te compartieron una lista? Pega aquí el enlace:</label><input class="campo" id="enlaceC" placeholder="https://handeress.github.io/Listas-/#u=…"><button class="btn pri" id="bEnlaceC">Abrir</button></div>`;
   $('#main').innerHTML=h+`<button class="fab cuad" id="bNuevoT" aria-label="Nuevo tablero">${SVG.masG}</button><button class="fab" id="bNueva" aria-label="Nueva lista">${SVG.masG}</button>`;
   $('#bNuevoT').onclick=()=>{const l=nuevoTablero();cambio(l);S.vista='lista';S.lista=l.id;S.q='';S.sel.clear();S.foco='nombre';pintar();};
-  $('#bNueva').onclick=()=>{const l=nuevaLista('');cambio(l);S.vista='lista';S.lista=l.id;S.q='';S.sel.clear();S.foco='nombre';pintar();};
+  $('#bNueva').onclick=abrirNueva;
   document.querySelectorAll('[data-l]').forEach(b=>{let tm,largo=false;
     b.onpointerdown=()=>{largo=false;tm=setTimeout(()=>{largo=true;S.modal={tipo:'opcLista',lid:b.dataset.l};pintar();},600);};
     b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(tm);
@@ -581,7 +590,7 @@ function pintarLista(l){
   tomarFoto(l);
   {let mx=Math.max(0,...items(l).map(x=>x.n||0)),hubo=false;for(const it of items(l))if(lleno(it)&&!it.n){it.n=++mx;it.t=Date.now();hubo=true;}
    if(hubo){if(!l.recibida&&!M.pend.includes(l.id))M.pend.push(l.id);if(l.comp&&!M.pendC.includes(l.id))M.pendC.push(l.id);guardar();}}
-  if(l.recibida)barraCompartida(l,'Nombre de la lista');else barraArriba(true,'Buscar en la lista');
+  if(l.recibida)barraCompartida(l,'Nombre de la lista');else barraArriba(true,'Buscar');
   const q=S.q.trim().toLowerCase();
   let vis=items(l); if(q)vis=vis.filter(it=>lleno(it)&&((it.txt||'')+' '+((it.nota||{}).txt||'')).toLowerCase().includes(q));
   const ns=S.sel.size, o=S.orden[l.id]||{};
@@ -631,7 +640,7 @@ function pintarLista(l){
   $('#bCopiar').onclick=()=>copiarLista(l);
 }
 function pintarTablero(l){
-  if(l.recibida)barraCompartida(l,'Nombre del tablero');else barraArriba(true,'Buscar en el tablero'); tomarFoto(l);
+  if(l.recibida)barraCompartida(l,'Nombre del tablero');else barraArriba(true,'Buscar'); tomarFoto(l);
   const q=S.q.trim().toLowerCase(), ns=S.sel.size;
   const coincide=it=>lleno(it)&&((it.txt||'')+' '+(it.sub||'')+' '+((it.nota||{}).txt||'')).toLowerCase().includes(q);
   const tarjeta=(it,i)=>{const ed=puedeTexto(l,it),et=etiq(l,it);return `<div class="tj ${it.est}${(Math.floor(i/2)+i)%2?' osc':''}${S.flash.has(it.id)?' flash':''}" data-i="${esc(it.id)}">
@@ -686,7 +695,8 @@ function asignarGrupo(l,gid){const sel=[...S.sel].filter(id=>l.items[id]&&lleno(
   S.sel.clear();cambio(l);pintar();toast(sel.length+(sel.length===1?' tarea':' tareas')+(gid?' en «'+(l.grupos[gid].nombre||'grupo')+'»':' sin grupo'));}
 function numerar(l,it){if(lleno(it)&&!it.n)it.n=Math.max(0,...items(l).map(x=>x.n||0))+1;}
 /* Arrastrar con los puntos de la derecha para subir o bajar una fila. */
-function arrastre(l,m){m.querySelectorAll('.arr').forEach(h=>{h.onpointerdown=e=>{
+function arrastre(l,m){m.querySelectorAll('.arr').forEach(h=>{h.onpointerdown=e=>{if(S.sel.size)return;  // con selección activa, tocar los puntos también selecciona
+  
   e.preventDefault();const fila=h.closest('.it'),filas=[...fila.parentElement.querySelectorAll(':scope > .it')],i0=filas.indexOf(fila);
   const centros=filas.map(f=>{const r=f.getBoundingClientRect();return r.top+scrollY+r.height/2;}),alto=fila.getBoundingClientRect().height,y0=e.pageY;
   let dest=i0,tm=null,ultY=e.clientY;fila.classList.add('arrastra');fila.parentElement.classList.add('arrastrando');try{h.setPointerCapture(e.pointerId);}catch(_){}
@@ -733,14 +743,14 @@ function barraHerr(l){const ns=[...S.sel].filter(id=>l.items[id]).length,rec=l.r
   h+='</div>';return (ns||!rec||tab||grupos(l).length)?h:'';}
 /* Mantener tocada una tarea la selecciona; con selección activa, un toque corto suma o quita. */
 function toqueLargo(l,m){let tm=null,x0=0,y0=0;
-  m.oncontextmenu=e=>{if(e.target.closest('[data-i]'))e.preventDefault();};
-  m.onpointerdown=e=>{S.lp=0;const f=e.target.closest('[data-i]');if(!f||e.target.closest('button:not(.cat),.arr'))return;x0=e.clientX;y0=e.clientY;clearTimeout(tm);
-    tm=setTimeout(()=>{tm=null;S.lp=Date.now();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.add(id);try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}const a=document.activeElement;if(a&&a.blur)a.blur();pintar();},500);};
+  const elegir=f=>{clearTimeout(tm);tm=null;S.lp=Date.now();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.add(id);try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}const a=document.activeElement;if(a&&a.blur)a.blur();pintar();};
+  m.oncontextmenu=e=>{const f=e.target.closest('[data-i]');if(!f)return;e.preventDefault();if(tm&&m._toque)elegir(f);};  // el celular puede avisar el toque largo antes que el reloj
+  m.onpointerdown=e=>{S.lp=0;clearTimeout(tm);tm=null;m._toque=e.pointerType==='touch';const f=e.target.closest('[data-i]');if(!f||e.target.closest('.arr'))return;x0=e.clientX;y0=e.clientY;tm=setTimeout(()=>elegir(f),500);};
   m.onpointermove=e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10){clearTimeout(tm);tm=null;}};
   m.onpointerup=m.onpointercancel=()=>{clearTimeout(tm);tm=null;};
   m._l=l; if(m._tl)return; m._tl=1;
   m.addEventListener('click',e=>{const l=m._l;if(!l||S.vista!=='lista')return;if(S.lp&&Date.now()-S.lp<1500){S.lp=0;e.preventDefault();e.stopPropagation();return;}S.lp=0;
-    if(!S.sel.size)return;const f=e.target.closest('[data-i]');if(!f||e.target.closest('.sel,.arr'))return;
+    if(!S.sel.size)return;const f=e.target.closest('[data-i]');if(!f||e.target.closest('.sel'))return;
     e.preventDefault();e.stopPropagation();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);pintar();},true);}
 function herramienta(l,h){
   if(h==='salir'){S.sel.clear();return pintar();}
@@ -788,8 +798,9 @@ function ordenar(l,c){
 }
 
 
-/* Guardar: sincroniza ya y vuelve al inicio. Descartar: deja la lista como estaba al abrirla. */
-function guardarLista(){S.sucio=false;S.snapId=null;clearTimeout(tSync);tSync=null;sincronizar();toast('Guardado');if(S.vista==='lista'&&!(L[S.lista]&&L[S.lista].recibida))irInicio();else pintar();}
+/* Guardar: sincroniza ya y se queda en la lista (1.31). Descartar: deja la lista como estaba al abrirla. */
+function guardarLista(){const l=L[S.lista];S.sucio=false;S.snapId=null;if(l)tomarFoto(l);clearTimeout(tSync);tSync=null;guardarYa();sincronizar();toast('Guardado');
+  const d=$('#bDesc'),g=$('#bGuar');if(d)d.classList.add('apag');if(g){g.classList.add('apag','hund');setTimeout(()=>g.classList.remove('hund'),280);}}
 function descartar(){const l=L[S.lista];const quedarse=l&&l.recibida;if(!l||!S.sucio)return quedarse?undefined:irInicio();const ahora=Date.now(),sn=S.snap;
   if(S.nueva&&!quedarse){l.borrada=true;l.t=ahora;}
   else{for(const id of Object.keys(l.items))if(!sn.items[id]){delete l.items[id];l.quit=l.quit||{};l.quit[id]=ahora;}
