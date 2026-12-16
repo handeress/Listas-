@@ -222,6 +222,9 @@ html[data-tema="taupe"] .it.hecho .num,html[data-tema="taupe"] .it.hecho .arr{co
 .gtit .gm{width:40px;height:34px;display:grid;place-items:center;color:var(--gris)}
 .pto{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
 .it.gcol{background:var(--gc)}
+/* 1.30: nombre del grupo en letra pequeña al empezar cada tramo, con el ojo encendido */
+.gmini{font-size:11.5px;line-height:1.2;font-weight:600;color:var(--gris);padding:7px 8px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none;-webkit-user-select:none}
+.arrastrando .gmini{opacity:0}
 .it.hecho.gcol{background:color-mix(in srgb,var(--gc) 45%,#fcfaf6)}
 html[data-tema="taupe"] .it.hecho.gcol{background:color-mix(in srgb,var(--gc) 45%,var(--hun))}
 .lgr{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--linea);padding:4px 0}
@@ -263,7 +266,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.29';
+const VERSION='1.30';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -594,7 +597,10 @@ function pintarLista(l){
       const ll=b.its.filter(lleno),pend=ll.filter(x=>!x.est).length,pl=!q&&S.pleg.has('g:'+gid);
       h+=`<div class="gtit" data-gt="${esc(gid)}"><button class="gn" data-gpl><span class="plg${pl?' cerrada':''}">${SVG.chev.replace(/20/g,'16')}</span>${b.g.c>=0?`<span class="pto" style="background:${colorG(b.g.c)}"></span>`:''}${esc(b.g.nombre||'Sin nombre')}${ll.length?` <span class="gc">${pend}/${ll.length}</span>`:''}</button>${l.recibida||gid==='_sin'||q?'':`<button class="gm" data-gmas aria-label="Agregar tarea al grupo">${SVG.masG.replace(/30/g,'20')}</button>`}</div><div class="grp" data-gr="${esc(gid)}">`;
       if(pl){h+='</div>';continue;}}
+    let gAnt='';
     for(const it of b.its){const sel=S.sel.has(it.id),ed=puedeTexto(l,it),et=etiq(l,it),gi=grupoDe(l,it),gc=ojo&&gi?colorG(l.grupos[gi].c):'';
+    if(ojo&&!b.g&&gi&&gi!==gAnt)h+=`<div class="gmini">${esc(l.grupos[gi].nombre||'Sin nombre')}</div>`;
+    gAnt=gi;
     h+=`<div class="g it sincat ${it.est}${S.flash.has(it.id)?' flash':''}${gc?' gcol':''}"${gc?` style="--gc:${gc}"`:''} data-i="${esc(it.id)}">
       <span class="num">${lleno(it)&&it.n?it.n:''}${et?`<small>${et}</small>`:''}</span>
       <button class="sel${sel?' on':''}" data-a="sel" aria-label="Seleccionar"><span class="circ"></span></button>
@@ -614,7 +620,7 @@ function pintarLista(l){
   m.querySelectorAll('.tx').forEach(t=>{auto(t);
     t.oninput=()=>{const it=l.items[t.closest('[data-i]').dataset.i];if(l.recibida&&!it.por&&!lleno(it))it.por=yo(l);it.txt=t.value.replace(/\n/g,' ');numerar(l,it);tocar(l,it);auto(t);};
     t.onblur=()=>{const it=l.items[t.closest('[data-i]').dataset.i];if(!it||!lleno(it))return;const todos=items(l);const ult=todos.filter(lleno).filter(x=>x!==it).pop();const hayHueco=todos.some(x=>!lleno(x)&&x.o<it.o);if(hayHueco){const resto=todos.filter(x=>x!==it);const i=ult?resto.indexOf(ult)+1:0;resto.splice(i,0,it);renumerar(l,resto);cambio(l);repintar=true;}};
-    t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const fila=t.closest('[data-i]').nextElementSibling;const n=fila&&fila.querySelector&&fila.querySelector('.tx');if(n)n.focus();else t.blur();}};});
+    t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();let fila=t.closest('[data-i]').nextElementSibling;if(fila&&fila.classList.contains('gmini'))fila=fila.nextElementSibling;const n=fila&&fila.querySelector&&fila.querySelector('.tx');if(n)n.focus();else t.blur();}};});
   m.querySelectorAll('[data-a]').forEach(b=>{if(b.tagName==='TEXTAREA')return;b.onclick=()=>accion(l,b.closest('[data-i]').dataset.i,b.dataset.a,b);});
   m.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>herramienta(l,b.dataset.h));
   m.querySelectorAll('[data-or]').forEach(b=>b.onclick=()=>ordenar(l,b.dataset.or));
@@ -683,12 +689,12 @@ function numerar(l,it){if(lleno(it)&&!it.n)it.n=Math.max(0,...items(l).map(x=>x.
 function arrastre(l,m){m.querySelectorAll('.arr').forEach(h=>{h.onpointerdown=e=>{
   e.preventDefault();const fila=h.closest('.it'),filas=[...fila.parentElement.querySelectorAll(':scope > .it')],i0=filas.indexOf(fila);
   const centros=filas.map(f=>{const r=f.getBoundingClientRect();return r.top+scrollY+r.height/2;}),alto=fila.getBoundingClientRect().height,y0=e.pageY;
-  let dest=i0,tm=null,ultY=e.clientY;fila.classList.add('arrastra');try{h.setPointerCapture(e.pointerId);}catch(_){}
+  let dest=i0,tm=null,ultY=e.clientY;fila.classList.add('arrastra');fila.parentElement.classList.add('arrastrando');try{h.setPointerCapture(e.pointerId);}catch(_){}
   const mover=()=>{const dy=ultY+scrollY-y0,c=centros[i0]+dy;fila.style.transform=`translateY(${dy}px)`;
     dest=centros.filter((x,j)=>j!==i0&&x<c).length;
     filas.forEach((f,j)=>{if(f===fila)return;let sh=0;if(i0<dest&&j>i0&&j<=dest)sh=-alto;if(i0>dest&&j<i0&&j>=dest)sh=alto;f.style.transform=sh?`translateY(${sh}px)`:'';});};
   h.onpointermove=ev=>{ultY=ev.clientY;mover();clearInterval(tm);if(ultY<110||ultY>innerHeight-70)tm=setInterval(()=>{scrollBy(0,ultY<110?-10:10);mover();},30);};
-  h.onpointerup=h.onpointercancel=()=>{clearInterval(tm);h.onpointermove=h.onpointerup=h.onpointercancel=null;
+  h.onpointerup=h.onpointercancel=()=>{clearInterval(tm);m.classList.remove('arrastrando');h.onpointermove=h.onpointerup=h.onpointercancel=null;
     if(dest!==i0){const ids=filas.map(f=>f.dataset.i);const[x]=ids.splice(i0,1);ids.splice(dest,0,x);reordenarTramo(l,ids);cambio(l);}
     pintar();};};});}
 function estadoComp(l,txt){const e=S.estC[l.id];const h=e&&new Date(e.t).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
