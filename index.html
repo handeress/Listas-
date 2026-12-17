@@ -253,7 +253,8 @@ html[data-tema="taupe"] .it.cancelado .circ,html[data-tema="taupe"] .tj.cancelad
 html[data-tema="taupe"] .it.cancelado .no.on svg,html[data-tema="taupe"] .tj.cancelado .no.on svg{color:#94716a;opacity:1}
 html[data-tema="taupe"] .it.cancelado .cat,html[data-tema="taupe"] .tj.cancelado .cat{opacity:.5}
 html[data-tema="taupe"] .it.cancelado .num,html[data-tema="taupe"] .it.cancelado .arr{color:var(--hunTx)}
-.herr.fija{gap:2px} .herr.fija .sep{display:none} .herr.fija .cuenta{min-width:46px;padding:0 4px} .herr.fija select{flex:none;width:84px} .herr.fija .masgr{margin-left:auto}
+.herr.fija{gap:2px} .herr.fija .sep{display:none} .herr.fija .cuenta{min-width:46px;padding:0 4px} .herr.fija button{flex:0 1 44px} .herr.fija .elg{flex:1 1 84px;min-width:84px;width:auto;height:38px;margin-top:3px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--linea);background:var(--hoja);font-size:14px} .herr.fija .masgr{flex:none;margin-left:auto}
+.opg{display:flex;align-items:center;gap:12px}
 .escn{width:100%;min-height:40px;text-align:left;padding:0 8px;font-size:13px;color:var(--acento)}
 .sinnum .g.sincat{grid-template-columns:0 32px minmax(0,1fr) 36px 36px 30px 30px 26px} .sinnum .num{overflow:hidden}
 .herr .txb{white-space:nowrap;flex:none;padding:0 10px}
@@ -270,7 +271,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.36';
+const VERSION='1.37';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -411,6 +412,8 @@ function ponGuard(){const g=$('#guard');if(g)g.textContent=textoGuard();}
 function marcaG(id){M.ult=M.ult||{};M.ult[id]=M.ultG=Date.now();}
 
 /* Unión de dos copias de la misma lista: gana el cambio más reciente de cada ítem. */
+/* 1.37: la lista unida queda en el mismo objeto, para que lo que está abierto en pantalla no escriba en una copia vieja. */
+function mismo(viejo,nuevo){if(!viejo||!nuevo||viejo===nuevo)return nuevo;for(const k of Object.keys(viejo))if(!(k in nuevo))delete viejo[k];return Object.assign(viejo,nuevo);}
 function fusionar(loc,rem){
   if(!rem)return loc; if(!loc)return rem;
   const nueva=(rem.t||0)>(loc.t||0)?rem:loc;
@@ -478,14 +481,14 @@ async function syncPropias(){
   let arch=[]; if(r.ok)arch=await r.json(); else if(r.status!==404)throw new Error(falla(r,GH));
   const remotos={}; for(const f of arch)if(f.type==='file'&&f.name.endsWith('.json'))remotos[f.name.slice(0,-5)]=f.sha;
   for(const[id,sha]of Object.entries(remotos)){ if(M.shas[id]===sha)continue;
-    const d=await leer(GH,M.tok,C+'/'+id+'.json'); if(d.datos&&d.datos.id){L[id]=fusionar(L[id],d.datos);M.shas[id]=d.sha;} }
+    const d=await leer(GH,M.tok,C+'/'+id+'.json'); if(d.datos&&d.datos.id){L[id]=mismo(L[id],fusionar(L[id],d.datos));M.shas[id]=d.sha;} }
   // Buzón: listas que manda Claude (se crean una sola vez).
   if(arch.some(f=>f.type==='dir'&&f.name==='buzon')){const rb=await api(GH,M.tok,C+'/buzon');
     if(rb.ok)for(const f of (await rb.json())){ if(!f.name.endsWith('.json'))continue; const lid='claude-'+f.name.slice(0,-5).replace(/[^\w-]/g,'');
       if(L[lid]||remotos[lid])continue; const d=await leer(GH,M.tok,C+'/buzon/'+f.name); if(!d.datos)continue; desdeBuzon(lid,d.datos); } }
   for(const id of M.pend.slice()){ const l=L[id]; if(!l||l.recibida){M.pend=M.pend.filter(x=>x!==id);continue;}
     let w=await escribir(GH,M.tok,C+'/'+id+'.json',paraRepo(l),M.shas[id]||remotos[id],'Listas: '+(l.nombre||'sin nombre'));
-    if(w.conflicto){const d=await leer(GH,M.tok,C+'/'+id+'.json');L[id]=fusionar(L[id],d.datos);w=await escribir(GH,M.tok,C+'/'+id+'.json',paraRepo(L[id]),d.sha,'Listas: '+(l.nombre||'sin nombre'));if(w.conflicto)throw new Error('cambio simultáneo, se reintenta');}
+    if(w.conflicto){const d=await leer(GH,M.tok,C+'/'+id+'.json');L[id]=mismo(L[id],fusionar(L[id],d.datos));w=await escribir(GH,M.tok,C+'/'+id+'.json',paraRepo(L[id]),d.sha,'Listas: '+(l.nombre||'sin nombre'));if(w.conflicto)throw new Error('cambio simultáneo, se reintenta');}
     M.shas[id]=w.sha; M.pend=M.pend.filter(x=>x!==id); marcaG(id); }
 }
 function desdeBuzon(lid,d){if(d.tipo==='tablero'&&Array.isArray(d.secciones)){const l={id:lid,tipo:'tablero',nombre:d.nombre||'Tablero de Claude',t:Date.now(),creada:new Date().toISOString(),items:{},quit:{},secs:{},deClaude:true};let o=0;
@@ -508,7 +511,7 @@ async function syncUnaCompartida(id){
     if(d.datos&&d.datos.revocada){ if(l.recibida){c.revocada=true;toast('«'+(l.nombre||'Lista')+'» ya no se comparte; queda tu copia.');} return; }
     if(d.datos&&d.datos.ct){ try{rem=await descifrar(c.key,d.datos);}catch(e){throw new Error('no pude abrir la lista compartida');} }
     if(rem){ const antes=JSON.stringify(paraCompartir(l)); const f=fusionar(l,Object.assign({},rem,{comp:l.comp})); L[l.id]=f; if(JSON.stringify(paraCompartir(f))!==antes&&!f.recibida&&!M.pend.includes(f.id))M.pend.push(f.id);
-      for(const[k,it]of Object.entries(f.items))if(l.items[k]?(it.t||0)>(l.items[k].t||0):lleno(it)){S.flash.add(k);clearTimeout(S.tFlash);S.tFlash=setTimeout(()=>S.flash.clear(),2600);} }
+      for(const[k,it]of Object.entries(f.items))if(l.items[k]?(it.t||0)>(l.items[k].t||0):lleno(it)){S.flash.add(k);clearTimeout(S.tFlash);S.tFlash=setTimeout(()=>S.flash.clear(),2600);} L[l.id]=mismo(l,f); }
     { const lf=L[l.id]; if(lf.recibida){ if(!lf.comp.uid)lf.comp.uid=nid(); lf.parts=lf.parts||{}; if(!lf.parts[lf.comp.uid]){lf.parts[lf.comp.uid]=Date.now();if(!M.pendC.includes(lf.id))M.pendC.push(lf.id);} } }
     if(!(M.pendC.includes(l.id)||!d.datos))return;
     const w=await escribir(GC,c.tok,ruta,await cifrar(c.key,paraCompartir(L[l.id])),d.sha,'Lista compartida');
@@ -518,8 +521,13 @@ async function syncUnaCompartida(id){
 
 /* ---------- Pintar ---------- */
 function nivel(){const rec=S.vista==='lista'&&L[S.lista]&&L[S.lista].recibida;return (S.vista==='inicio'||rec?0:1)+(S.vista==='lista'&&S.sel.size?1:0)+(S.modal?1:0)+(S.zoom?1:0);}
-function syncHist(){const L2=nivel(),n=(history.state&&history.state.n)||0;if(L2>n){for(let i=n+1;i<=L2;i++)history.pushState({n:i},'');}else if(L2===n)history.replaceState({n:L2},'');else history.go(L2-n);}
-addEventListener('popstate',e=>{const n=(e.state&&e.state.n)||0;
+/* 1.37: mientras el navegador retrocede por orden de la app no se pide otro retroceso (dos repintadas seguidas cerraban la ventana abierta o sacaban de la lista). */
+let yendo=0;
+function retroceder(d){const k=++cuentaIr;yendo=k;history.go(d);setTimeout(()=>{if(yendo===k){yendo=0;syncHist();}},700);}
+let cuentaIr=0;
+function syncHist(){if(yendo)return;const L2=nivel(),n=(history.state&&history.state.n)||0;if(L2>n){for(let i=n+1;i<=L2;i++)history.pushState({n:i},'');}else if(L2===n)history.replaceState({n:L2},'');else retroceder(L2-n);}
+addEventListener('popstate',e=>{if(yendo){yendo=0;syncHist();return;}
+  const n=(e.state&&e.state.n)||0;
   while(nivel()>n){ if(S.zoom)S.zoom=null; else if(S.modal){ if(S.modal.tipo==='nota')guardarNota(); S.modal=null; } else if(S.vista==='lista'&&S.sel.size)S.sel.clear(); else {guardarAlSalir();S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;} }
   pintar();});
 /* Inicio directo (no depende del historial del navegador: en el PC el atrás de página se salía de la app). */
@@ -642,7 +650,6 @@ function pintarLista(l){
   m.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>herramienta(l,b.dataset.h));
   m.querySelectorAll('[data-or]').forEach(b=>b.onclick=()=>ordenar(l,b.dataset.or));
   arrastre(l,m); toqueLargo(l,m); titulosGrupo(l,m);
-  const sg=$('#selG');if(sg)sg.onchange=()=>{const v=sg.value;if(!v)return;if(v==='_nuevo'){S.modal={tipo:'grupos',lid:l.id,asignar:true};return pintar();}asignarGrupo(l,v==='_sin'?'':v);};
   $('#bMas10').onclick=()=>{agregarVacios(l,l.recibida?5:10);cambio(l);pintar();setTimeout(()=>scrollTo(0,document.body.scrollHeight),50);};
   $('#bComp').onclick=()=>{S.modal={tipo:'compartir',lid:l.id};pintar();};
   $('#bCopiar').onclick=()=>copiarLista(l);
@@ -699,6 +706,8 @@ function titulosGrupo(l,m){m.querySelectorAll('.gtit').forEach(t=>{const gid=t.d
   t.querySelector('[data-gpl]').onclick=()=>{if(S.lpG&&Date.now()-S.lpG<1500){S.lpG=0;return;}const k='g:'+gid;S.pleg.has(k)?S.pleg.delete(k):S.pleg.add(k);try{localStorage.setItem('listas_pleg',JSON.stringify([...S.pleg]));}catch(e){}pintar();};
   const mas=t.querySelector('[data-gmas]');if(mas)mas.onclick=()=>{const del=items(l).filter(it=>grupoDe(l,it)===gid);const ult=del.length?del[del.length-1].o:Math.max(-1,...items(l).map(x=>x.o));
     const it=nuevoItem(ult+0.5);it.g=gid;l.items[it.id]=it;renumerar(l,items(l));S.pleg.delete('g:'+gid);cambio(l);pintar();const f=m.querySelector(`[data-i="${CSS.escape(it.id)}"] .tx`);if(f)f.focus();};});}
+/* Grupo en el que están todas las tareas seleccionadas ('' si no coinciden). */
+function grupoUnico(l){const v=new Set([...S.sel].filter(id=>l.items[id]).map(id=>grupoDe(l,l.items[id])||''));return v.size===1?[...v][0]:'';}
 function asignarGrupo(l,gid){const sel=[...S.sel].filter(id=>l.items[id]&&lleno(l.items[id]));for(const id of sel){const it=l.items[id];if((it.g||'')!==gid){if(gid)it.g=gid;else delete it.g;it.t=Date.now();}}
   S.sel.clear();cambio(l);pintar();toast(sel.length+(sel.length===1?' tarea':' tareas')+(gid?' en «'+(l.grupos[gid].nombre||'grupo')+'»':' sin grupo'));}
 function numerar(l,it){if(lleno(it)&&!it.n)it.n=Math.max(0,...items(l).map(x=>x.n||0))+1;}
@@ -739,7 +748,7 @@ function barraHerr(l){const ns=[...S.sel].filter(id=>l.items[id]).length,rec=l.r
   if(ns)h+=`<button class="cuenta" data-h="salir" aria-label="Quitar selección">${SVG.no.replace('<svg','<svg width="18" height="18"')}${ns}</button>`
     +(rec?'':`<button data-h="borrar" aria-label="Borrar">${SVG.borrar}</button><button data-h="mover" aria-label="Mover">${SVG.mover}</button>`)
     +`<button data-h="hecho" aria-label="Marcar hechas" style="color:var(--ok)">${SVG.ok.replace('<svg','<svg width="24" height="24"')}</button><button data-h="cancelado" aria-label="Marcar canceladas" style="color:var(--no)">${SVG.no.replace('<svg','<svg width="22" height="22"')}</button>`;
-  if(ns&&!rec&&!tab)h+=`<select id="selG" aria-label="Grupo"><option value="">Grupo…</option>${grupos(l).map(g=>`<option value="${esc(g.id)}">${esc(g.nombre||'Sin nombre')}</option>`).join('')}<option value="_sin">Sin grupo</option><option value="_nuevo">+ Nuevo grupo</option></select><button class="masgr" data-h="grupoNuevo" aria-label="Nuevo grupo" title="Nuevo grupo">${SVG.masG.replace(/30/g,'22')}</button>`;
+  if(ns&&!rec&&!tab)h+=(grupos(l).length?`<button class="elg" data-h="elegirG">Grupo ${SVG.chev.replace(/20/g,'14')}</button>`:'')+`<button class="masgr" data-h="grupoNuevo" aria-label="Nuevo grupo" title="Nuevo grupo">${SVG.masG.replace(/30/g,'22')}</button>`;
   h+='<span class="sep"></span>';
   if(tab){if(!rec)h+=`<button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button>`;h+=`<button data-h="ordenar" aria-label="Ordenar">${SVG.ordenar}</button>`;}
   else if(!ns){const hayG=grupos(l).length>0,v=vg(l);
@@ -766,7 +775,8 @@ function toqueLargo(l,m){let tm=null,x0=0,y0=0;
 function herramienta(l,h){
   if(h==='salir'){S.sel.clear();return pintar();}
   if(h==='grupos'){S.modal={tipo:'grupos',lid:l.id};return pintar();}
-  if(h==='grupoNuevo'){S.modal={tipo:'grupos',lid:l.id,asignar:true};pintar();setTimeout(()=>{const x=$('#gNom');x&&x.focus();},60);return;}
+  if(h==='grupoNuevo'){S.modal={tipo:'grupos',lid:l.id,asignar:true};return pintar();}
+  if(h==='elegirG'){S.modal={tipo:'elegirG',lid:l.id};return pintar();}
   if(h==='nums'){const on=!vg(l).num;ponVG(l,'num',on);pintar();return toast(on?'Lista numerada':'Sin números');}
   if(h==='ojo'){const on=!vg(l).esc;ponVG(l,'esc',on);pintar();return toast(on?'Grupos escondidos':'Grupos a la vista');}
   if(h==='fgr'){const on=!!vg(l).esc||!vg(l).g;if(vg(l).esc)ponVG(l,'esc',false);ponVG(l,'g',on);if(!on&&!l.recibida){ordenCreacion(l);cambio(l);}pintar();return toast(on?'Organizada por grupos':'Orden de creación');}
@@ -840,6 +850,7 @@ function otrasNotas(l,it,md){const zs=[];let h='';const sec=(t,n)=>{if(!notaLlen
   S.zOtras=zs;return h;}
 const LINK=/(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+)/gi;
 function pintarCapa(){
+  const tenia=!!document.activeElement&&document.activeElement.id==='gNom';
   const c=$('#capa'), md=S.modal; let h='';
   if(md&&md.tipo==='cat'){
     const W=5*50+14,H=Math.min(9*50+14,innerHeight*.6),x=Math.max(8,Math.min(md.x-6,innerWidth-W-8)),abajo=md.y+H+8<innerHeight;
@@ -859,6 +870,9 @@ function pintarCapa(){
     h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Mover ${S.sel.size} a…</span><span class="ic"></span></div><div class="cuerpo">`
       +(esTab(lo)?secs(lo).map(sc=>`<button class="opc" data-ms="${esc(sc.id)}">Sección: ${esc(sc.nombre||'Sin nombre')}</button>`).join(''):'')
       +otras.map(x=>`<button class="opc" data-mv="${esc(x.id)}">${esTab(x)?`<span class="tipo-t">${SVG.tab}</span>`:''}${esc(x.nombre||'Sin nombre')}</button>`).join('')+`<button class="opc" data-mv="" style="color:var(--acento)">+ ${esTab(lo)?'Tablero nuevo':'Lista nueva'}</button></div></div>`;}
+  else if(md&&md.tipo==='elegirG'){const l=L[md.lid],gu=grupoUnico(l);
+    h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Poner en…</span><span class="ic"></span></div><div class="cuerpo">`
+      +grupos(l).map(g=>`<button class="opc opg" data-eg="${esc(g.id)}"><span class="pto" style="background:${colorG(g.c)}"></span><span>${esc(g.nombre||'Sin nombre')}${gu===g.id?'<small>Ya está aquí; toca para sacarla del grupo</small>':''}</span></button>`).join('')+`</div></div>`;}
   else if(md&&md.tipo==='ordenar'){const o=S.orden[md.lid]||{};const f=(c,t)=>`<button class="opc" data-oc="${c}">${t}${o.c===c?(o.d>0?' ↑':' ↓'):''}</button>`;
     h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Ordenar cada sección por</span><span class="ic"></span></div><div class="cuerpo">`
       +f('cat','Categoría')+f('txt','Nombre')+f('hecho','Hechas primero')+f('cancelado','Canceladas primero')+`<button class="opc" data-oc="sel" style="color:var(--gris)">Seleccionar todo</button></div></div>`;}
@@ -883,8 +897,8 @@ function pintarCapa(){
       :'Toca el menú <b>⋮</b> del navegador y luego <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.';
     h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Instalar Listas</span><span class="ic"></span></div><div class="cuerpo"><p style="margin:4px 0 10px;line-height:1.45">${pasos}</p><p style="margin:0 0 6px;line-height:1.45;color:var(--gris)">Así queda el ícono <b>Listas</b> en el celular: abre la lista aunque no tengas señal y se pone al día cuando vuelve internet.</p></div></div>`;}
   else if(md&&md.tipo==='grupos'){const l=L[md.lid];
-    h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Grupos${md.asignar?' · '+S.sel.size+' seleccionada'+(S.sel.size===1?'':'s'):''}</span><span class="ic"></span></div><div class="cuerpo">`
-      +`<div class="nuevoG"><input class="campo" id="gNom" placeholder="Nombre del grupo nuevo" enterkeyhint="done" autocomplete="off"><button class="ok2" id="gOk" aria-label="Crear grupo">${SVG.okG.replace(/30/g,'26')}</button></div>`
+    h=`<div class="fondo"></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Grupos${md.asignar?' · '+S.sel.size+' seleccionada'+(S.sel.size===1?'':'s'):''}</span><span class="ic"></span></div><div class="cuerpo">`
+      +`<div class="nuevoG"><input class="campo" id="gNom" value="${esc(md.nom||'')}" placeholder="Nombre del grupo nuevo" enterkeyhint="done" autocomplete="off"><button class="ok2" id="gOk" aria-label="Crear grupo">${SVG.okG.replace(/30/g,'26')}</button></div>`
       +grupos(l).map(g=>`<div class="lgr" data-g="${esc(g.id)}"><button class="pc" data-gcol aria-label="Cambiar color"><span class="pto" style="background:${colorG(g.c)}"></span></button><input value="${esc(g.nombre)}" data-gnom placeholder="Sin nombre">${md.asignar?`<button class="btn" data-gas style="min-height:38px">Poner aquí</button>`:`<button class="qg" data-gq aria-label="Borrar grupo">${SVG.borrar}</button>`}</div>`).join('')
       +(grupos(l).length&&!md.asignar?`<p style="color:var(--gris);font-size:13px;margin:12px 2px 0">Toca el color para cambiarlo. Para poner tareas en un grupo, selecciónalas (toque largo) y elige el grupo arriba.</p>`:'')+`</div></div>`;}
   if(S.zoom)h+=`<div class="zoom" id="zoom"><img src="${S.zoom}" alt=""></div>`;
@@ -911,16 +925,18 @@ function pintarCapa(){
   if(md.tipo==='mover'){c.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>moverA(md.lid,b.dataset.mv));
     c.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{const l=L[md.lid];const ids=[...S.sel].filter(id=>l.items[id]);for(const id of ids){const it=l.items[id];it.sec=b.dataset.ms;it.o=1e9+it.o;it.t=Date.now();}ordenTab(l);S.sel.clear();cambio(l);S.modal=null;pintar();toast(ids.length+' movida'+(ids.length===1?'':'s'));});}
   if(md.tipo==='grupos'){const l=L[md.lid];const n=$('#gNom');
-    const crear=()=>{const v=n.value.trim();if(!v){n.focus();return toast('Escribe el nombre del grupo');}if(grupos(l).some(g=>(g.nombre||'').toLowerCase()===v.toLowerCase()))return toast('Ya hay un grupo con ese nombre');
-      const g=nuevoGrupo(l,v);cambio(l);if(md.asignar){S.modal=null;asignarGrupo(l,g.id);return;}pintar();toast('Grupo «'+v+'» creado');setTimeout(()=>{const x=$('#gNom');x&&x.focus();},60);};
+    const crear=()=>{const l=L[md.lid],v=n.value.trim();if(!v){n.focus();return toast('Escribe el nombre del grupo');}if(grupos(l).some(g=>(g.nombre||'').toLowerCase()===v.toLowerCase()))return toast('Ya hay un grupo con ese nombre');
+      const g=nuevoGrupo(l,v);cambio(l);if(md.asignar){S.modal=null;asignarGrupo(l,g.id);return;}md.nom='';pintar();toast('Grupo «'+v+'» creado');setTimeout(()=>{const x=$('#gNom');x&&x.focus();},60);};
     $('#gOk').onclick=crear;n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();crear();}};
-    if(!grupos(l).length||md.asignar)setTimeout(()=>n.focus(),80);
+    n.oninput=()=>{md.nom=n.value;};
+    if(tenia||(!md.abierta&&(!grupos(l).length||md.asignar))){n.focus();try{n.setSelectionRange(n.value.length,n.value.length);}catch(e){}}md.abierta=true;
     c.querySelectorAll('[data-g]').forEach(r=>{const g=l.grupos[r.dataset.g];
       r.querySelector('[data-gnom]').oninput=e=>{g.nombre=e.target.value;g.t=Date.now();cambio(l);};
       r.querySelector('[data-gcol]').onclick=()=>{g.c=((g.c|0)+1)%8;g.t=Date.now();cambio(l);pintar();};
       const as=r.querySelector('[data-gas]');if(as)as.onclick=()=>{S.modal=null;asignarGrupo(l,g.id);};
       const q=r.querySelector('[data-gq]');if(q)q.onclick=()=>{if(!q._ok){q._ok=1;q.style.width='auto';q.style.padding='0 8px';q.textContent='¿Borrar?';return;}
         const ahora=Date.now();for(const it of items(l))if(it.g===g.id){delete it.g;it.t=ahora;}delete l.grupos[g.id];l.quit=l.quit||{};l.quit[g.id]=ahora;cambio(l);pintar();toast('Grupo borrado; sus tareas quedan sin grupo');};});}
+  if(md.tipo==='elegirG')c.querySelectorAll('[data-eg]').forEach(b=>b.onclick=()=>{const l=L[md.lid],g=b.dataset.eg,ya=grupoUnico(l)===g;S.modal=null;asignarGrupo(l,ya?'':g);});
   if(md.tipo==='ordenar')c.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{S.modal=null;ordenar(L[md.lid],b.dataset.oc);});
   if(md.tipo==='compartir')c.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>compartir(L[md.lid],b.dataset.cp));
   if(md.tipo==='opcLista')c.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const l=L[md.lid];
