@@ -262,6 +262,8 @@ html[data-tema="taupe"] .it.cancelado .num,html[data-tema="taupe"] .it.cancelado
 .it.cancelado.gcol{background:color-mix(in srgb,var(--gc) 45%,#fcfaf6)}
 html[data-tema="taupe"] .it.cancelado.gcol{background:color-mix(in srgb,var(--gc) 45%,var(--hun))}
 .herr.fija{gap:2px} .herr.fija .sep{display:none} .herr.fija .cuenta{min-width:46px;padding:0 4px} .herr.fija select{flex:none;width:84px} .herr.fija .masgr{margin-left:auto}
+.sinnum .g.sincat{grid-template-columns:0 32px minmax(0,1fr) 36px 36px 30px 30px 26px} .sinnum .num{overflow:hidden}
+.herr .txb{white-space:nowrap;flex:none;padding:0 10px}
 </style>
 </head>
 <body>
@@ -275,7 +277,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.34';
+const VERSION='1.35';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -300,6 +302,7 @@ const SVG={
   chev:'<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   ordenar:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg>',
   grupos:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg>',
+  nums:'<svg viewBox="0 0 24 24" width="26" height="26"><text x="12" y="16.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor" font-family="system-ui,sans-serif">123</text></svg>',
   ojo:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   escoba:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 3.5l-7 7"/><path d="M12.5 10.5l1.8 1.8c.7.7.7 1.8 0 2.5L13 16.1 7.9 11l1.3-1.3c.7-.7 1.8-.7 2.5 0z"/><path d="M7.9 11L3.5 15.4c1.2 2.6 2.5 3.9 5.1 5.1L13 16.1"/><path d="M6 18l2-2M8.8 19.6l1.6-1.6"/></svg>',
   deshacer:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
@@ -608,6 +611,9 @@ function pintarLista(l){
    +barraHerr(l)
    +`<div class="g orden sincat${l.recibida?' grande':''}"><span></span><span></span><span></span>${fl('hecho')}${fl('cancelado')}<span></span><span></span><span></span></div>`;
   const ojo=!!vg(l).ojo&&grupos(l).length>0;
+  /* 1.35: números apagados; el botón 123 numera de corrido, en el orden que se ve. */
+  const conNum=!!vg(l).num,pos=new Map();if(conNum)bloques(l,items(l)).forEach(b=>b.its.filter(lleno).forEach(it=>pos.set(it.id,pos.size+1)));
+  const hayU=items(l).some(it=>etiq(l,it));
   for(const b of bloques(l,vis)){const gid=b.g&&b.g.id;
     if(b.g){if(q&&!b.its.length)continue;if(gid==='_sin'&&!b.its.length)continue;
       const ll=b.its.filter(lleno),pend=ll.filter(x=>!x.est).length,pl=!q&&S.pleg.has('g:'+gid);
@@ -618,7 +624,7 @@ function pintarLista(l){
     if(ojo&&!b.g&&gi&&gi!==gAnt)h+=`<div class="gmini">${esc(l.grupos[gi].nombre||'Sin nombre')}</div>`;
     gAnt=gi;
     h+=`<div class="g it sincat ${it.est}${S.flash.has(it.id)?' flash':''}${gc?' gcol':''}"${gc?` style="--gc:${gc}"`:''} data-i="${esc(it.id)}">
-      <span class="num">${lleno(it)&&it.n?it.n:''}${et?`<small>${et}</small>`:''}</span>
+      <span class="num">${pos.get(it.id)||''}${et?`<small>${et}</small>`:''}</span>
       <button class="sel${sel?' on':''}" data-a="sel" aria-label="Seleccionar"><span class="circ"></span></button>
       <textarea class="tx${ed?'':' bloq'}" rows="1" data-a="tx" enterkeyhint="next"${ed&&!ns?'':' readonly'}>${esc(it.txt)}</textarea>
       <button class="ok${it.est==='hecho'?' on':''}" data-a="hecho" aria-label="Hecho">${SVG.ok}</button>
@@ -629,7 +635,7 @@ function pintarLista(l){
     if(b.g)h+='</div>';}
   if(q&&!vis.length)h+=`<div class="vacio">Nada con esa búsqueda.</div>`;
   h+=`<div class="pie-l"><button class="btn" id="bMas10" aria-label="Agregar filas">${SVG.masG.replace(/30/g,'20')}${l.recibida?'':' 10'}</button><span style="flex:1"></span><button class="btn" id="bCopiar" aria-label="Copiar lista">${SVG.copiar}</button><button class="btn" id="bComp" aria-label="Compartir">${SVG.comp}${l.comp&&!l.comp.revocada?estadoComp(l,'compartida'):''}</button></div>`;
-  const m=$('#main'); m.innerHTML=h; m.classList.toggle('selmodo',!!ns);
+  const m=$('#main'); m.innerHTML=h; m.classList.toggle('selmodo',!!ns);m.classList.toggle('sinnum',!conNum&&!hayU);
   const nm=$('#nombre'); if(nm){nm.oninput=()=>{l.nombre=nm.value;l.t=Date.now();cambio(l);};
   nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const t=m.querySelector('.tx');t&&t.focus();}};
   if(S.foco==='nombre'){S.foco=null;setTimeout(()=>nm.focus(),60);}}
@@ -745,11 +751,12 @@ function barraHerr(l){const ns=[...S.sel].filter(id=>l.items[id]).length,rec=l.r
   if(tab){if(!rec)h+=`<button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button>`;h+=`<button data-h="ordenar" aria-label="Ordenar">${SVG.ordenar}</button>`;}
   else if(!ns){const hayG=grupos(l).length>0,v=vg(l);
     if(hayG)h+=`<button data-h="ojo" class="${v.ojo?'on':''}" aria-label="Ver colores de grupo">${SVG.ojo}</button>`;
+    h+=`<button data-h="nums" class="${v.num?'on':''}" aria-label="Números" title="Números">${SVG.nums}</button>`;
     if(!rec)h+=`<button data-h="grupos" aria-label="Grupos">${SVG.grupos}</button>`
       +`<button data-h="limpiar" aria-label="Limpiar hechas y canceladas">${SVG.escoba}</button>`
       +`<button data-h="deshacer" class="${(S.desh[l.id]||[]).length?'':'apag'}" aria-label="Deshacer">${SVG.deshacer}</button>`;
     if(hayG)h+=`<button data-h="fgr" class="txb${v.g?' on':''}">Filtrar grupos</button>`;}
-  h+='</div>';return (ns||!rec||tab||grupos(l).length)?h:'';}
+  h+='</div>';return h;}
 /* Repinta dejando la fila tocada en el mismo punto de la pantalla. */
 function pintarFijo(id){const f=()=>document.querySelector(`#main [data-i="${CSS.escape(id)}"]`);const a=f(),y=a&&a.getBoundingClientRect().top;pintar();const b=f();if(a&&b){const d=b.getBoundingClientRect().top-y;if(Math.abs(d)>1)scrollBy(0,d);}}
 /* Mantener tocada una tarea la selecciona; con selección activa, un toque corto suma o quita. */
@@ -767,6 +774,7 @@ function herramienta(l,h){
   if(h==='salir'){S.sel.clear();return pintar();}
   if(h==='grupos'){S.modal={tipo:'grupos',lid:l.id};return pintar();}
   if(h==='grupoNuevo'){S.modal={tipo:'grupos',lid:l.id,asignar:true};pintar();setTimeout(()=>{const x=$('#gNom');x&&x.focus();},60);return;}
+  if(h==='nums'){const on=!vg(l).num;ponVG(l,'num',on);pintar();return toast(on?'Lista numerada':'Sin números');}
   if(h==='ojo'){ponVG(l,'ojo',!vg(l).ojo);return pintar();}
   if(h==='fgr'){const on=!vg(l).g;ponVG(l,'g',on);if(!on&&!l.recibida){ordenCreacion(l);cambio(l);}pintar();return toast(on?'Organizada por grupos':'Orden de creación');}
   if(h==='auto'){l.auto=!l.auto;l.t=Date.now();if(l.auto)acomodar(l);cambio(l);pintar();return toast(l.auto?'Pendientes arriba, hechas y canceladas al final':'Orden libre');}
