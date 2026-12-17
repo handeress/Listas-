@@ -45,6 +45,9 @@ main{max-width:720px;margin:0 auto;padding:0 10px 110px}
 .herr button{width:48px;height:44px;display:grid;place-items:center;color:var(--tinta);border-radius:10px}
 .herr button.apag{opacity:.3}
 .herr .sep{flex:1}
+/* 1.34: con selección, la barra queda fija debajo de la búsqueda; + crea un grupo con lo seleccionado */
+.herr.fija{position:sticky;top:var(--topH,70px);z-index:4;background:var(--papel)}
+.herr .masgr{flex:none;width:44px;height:38px;margin-top:3px;border:1px solid var(--linea);background:var(--hoja);color:var(--acento)}
 .herr button.on{color:var(--acento);background:#f6e3d8}
 .g{display:grid;grid-template-columns:22px 30px 34px minmax(0,1fr) 36px 36px 30px 30px 26px;align-items:center}
 .num{font-size:12px;color:var(--gris);text-align:center}
@@ -258,6 +261,7 @@ html[data-tema="taupe"] .it.cancelado .cat,html[data-tema="taupe"] .tj.cancelado
 html[data-tema="taupe"] .it.cancelado .num,html[data-tema="taupe"] .it.cancelado .arr{color:var(--hunTx)}
 .it.cancelado.gcol{background:color-mix(in srgb,var(--gc) 45%,#fcfaf6)}
 html[data-tema="taupe"] .it.cancelado.gcol{background:color-mix(in srgb,var(--gc) 45%,var(--hun))}
+.herr.fija{gap:2px} .herr.fija .sep{display:none} .herr.fija .cuenta{min-width:46px;padding:0 4px} .herr.fija select{flex:none;width:84px} .herr.fija .masgr{margin-left:auto}
 </style>
 </head>
 <body>
@@ -271,7 +275,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.33';
+const VERSION='1.34';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -532,6 +536,7 @@ function pintar(){
   if(S.vista==='lista'&&(!L[S.lista]||L[S.lista].borrada))S.vista='inicio';
   if(S.vista==='ajustes')pintarAjustes(); else if(S.vista==='lista')(esTab(L[S.lista])?pintarTablero:pintarLista)(L[S.lista]); else pintarInicio();
   pintarCapa(); ponerPunto();
+  document.documentElement.style.setProperty('--topH',$('#top').offsetHeight+'px');
 }
 function barraArriba(atras,ph){$('#top').innerHTML=(atras?`<button class="ic" id="bAtras" aria-label="Inicio" title="Inicio">${SVG.casa}</button>`:'')
   +`<input class="buscar" id="q" type="search" placeholder="${ph}" value="${esc(S.q)}" autocomplete="off">`
@@ -731,11 +736,11 @@ function abrirNota(l,iid){const it=l.items[iid]||{},dest=bloqueada(l)?yo(l):'';c
 function vecina(l,iid,d){const v=items(l).filter(lleno);const i=v.findIndex(x=>x.id===iid);return i<0?null:v[i+d]||null;}
 /* Barra de arriba: sin selección solo filtro (y ordenar en tableros); con selección, cuenta para salir, borrar, mover, ✓ y ✕. Quien recibe solo marca. */
 function barraHerr(l){const ns=[...S.sel].filter(id=>l.items[id]).length,rec=l.recibida,tab=esTab(l);
-  let h='<div class="herr">';
+  let h=`<div class="herr${ns?' fija':''}">`;
   if(ns)h+=`<button class="cuenta" data-h="salir" aria-label="Quitar selección">${SVG.no.replace('<svg','<svg width="18" height="18"')}${ns}</button>`
     +(rec?'':`<button data-h="borrar" aria-label="Borrar">${SVG.borrar}</button><button data-h="mover" aria-label="Mover">${SVG.mover}</button>`)
     +`<button data-h="hecho" aria-label="Marcar hechas" style="color:var(--ok)">${SVG.ok.replace('<svg','<svg width="24" height="24"')}</button><button data-h="cancelado" aria-label="Marcar canceladas" style="color:var(--no)">${SVG.no.replace('<svg','<svg width="22" height="22"')}</button>`;
-  if(ns&&!rec&&!tab)h+=`<select id="selG" aria-label="Grupo"><option value="">Grupo…</option>${grupos(l).map(g=>`<option value="${esc(g.id)}">${esc(g.nombre||'Sin nombre')}</option>`).join('')}<option value="_sin">Sin grupo</option><option value="_nuevo">+ Nuevo grupo</option></select>`;
+  if(ns&&!rec&&!tab)h+=`<select id="selG" aria-label="Grupo"><option value="">Grupo…</option>${grupos(l).map(g=>`<option value="${esc(g.id)}">${esc(g.nombre||'Sin nombre')}</option>`).join('')}<option value="_sin">Sin grupo</option><option value="_nuevo">+ Nuevo grupo</option></select><button class="masgr" data-h="grupoNuevo" aria-label="Nuevo grupo" title="Nuevo grupo">${SVG.masG.replace(/30/g,'22')}</button>`;
   h+='<span class="sep"></span>';
   if(tab){if(!rec)h+=`<button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button>`;h+=`<button data-h="ordenar" aria-label="Ordenar">${SVG.ordenar}</button>`;}
   else if(!ns){const hayG=grupos(l).length>0,v=vg(l);
@@ -761,6 +766,7 @@ function toqueLargo(l,m){let tm=null,x0=0,y0=0;
 function herramienta(l,h){
   if(h==='salir'){S.sel.clear();return pintar();}
   if(h==='grupos'){S.modal={tipo:'grupos',lid:l.id};return pintar();}
+  if(h==='grupoNuevo'){S.modal={tipo:'grupos',lid:l.id,asignar:true};pintar();setTimeout(()=>{const x=$('#gNom');x&&x.focus();},60);return;}
   if(h==='ojo'){ponVG(l,'ojo',!vg(l).ojo);return pintar();}
   if(h==='fgr'){const on=!vg(l).g;ponVG(l,'g',on);if(!on&&!l.recibida){ordenCreacion(l);cambio(l);}pintar();return toast(on?'Organizada por grupos':'Orden de creación');}
   if(h==='auto'){l.auto=!l.auto;l.t=Date.now();if(l.auto)acomodar(l);cambio(l);pintar();return toast(l.auto?'Pendientes arriba, hechas y canceladas al final':'Orden libre');}
