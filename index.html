@@ -271,7 +271,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.32';
+const VERSION='1.33';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -630,7 +630,9 @@ function pintarLista(l){
   if(S.foco==='nombre'){S.foco=null;setTimeout(()=>nm.focus(),60);}}
   m.querySelectorAll('.tx').forEach(t=>{auto(t);
     t.oninput=()=>{const it=l.items[t.closest('[data-i]').dataset.i];if(l.recibida&&!it.por&&!lleno(it))it.por=yo(l);it.txt=t.value.replace(/\n/g,' ');numerar(l,it);tocar(l,it);auto(t);};
-    t.onblur=()=>{const it=l.items[t.closest('[data-i]').dataset.i];if(!it||!lleno(it))return;const todos=items(l);const ult=todos.filter(lleno).filter(x=>x!==it).pop();const hayHueco=todos.some(x=>!lleno(x)&&x.o<it.o);if(hayHueco){const resto=todos.filter(x=>x!==it);const i=ult?resto.indexOf(ult)+1:0;resto.splice(i,0,it);renumerar(l,resto);cambio(l);repintar=true;}};
+    /* 1.33: solo sube una fila recién escrita (estaba vacía al entrar) y tiene huecos antes; una que ya tenía texto nunca cambia de puesto al tocarla o seleccionarla. Con grupos, cuenta solo su grupo. */
+    t.onfocus=()=>{const it=l.items[t.closest('[data-i]').dataset.i];t._vacia=!!it&&!lleno(it);};
+    t.onblur=()=>{const it=l.items[t.closest('[data-i]').dataset.i],era=t._vacia;t._vacia=false;if(!era||!it||!lleno(it))return;const todos=items(l),gr=porGrupos(l)?todos.filter(x=>grupoDe(l,x)===grupoDe(l,it)):todos;const ult=gr.filter(lleno).filter(x=>x!==it).pop();const hayHueco=gr.some(x=>!lleno(x)&&x.o<it.o);if(hayHueco){const resto=todos.filter(x=>x!==it);const i=ult?resto.indexOf(ult)+1:resto.indexOf(gr.find(x=>x!==it));resto.splice(i,0,it);renumerar(l,resto);cambio(l);repintar=true;}};
     t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();let fila=t.closest('[data-i]').nextElementSibling;if(fila&&fila.classList.contains('gmini'))fila=fila.nextElementSibling;const n=fila&&fila.querySelector&&fila.querySelector('.tx');if(n)n.focus();else t.blur();}};});
   m.querySelectorAll('[data-a]').forEach(b=>{if(b.tagName==='TEXTAREA')return;b.onclick=()=>accion(l,b.closest('[data-i]').dataset.i,b.dataset.a,b);});
   m.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>herramienta(l,b.dataset.h));
@@ -714,7 +716,7 @@ function estadoComp(l,txt){const e=S.estC[l.id];const h=e&&new Date(e.t).toLocal
 function auto(t){t.style.height='auto';t.style.height=Math.max(t.closest('.tj')?28:36,t.scrollHeight+1)+'px';}
 
 function accion(l,iid,a,el){const it=l.items[iid];if(!it)return;
-  if(a==='sel'){S.sel.has(iid)?S.sel.delete(iid):S.sel.add(iid);return pintar();}
+  if(a==='sel'){S.sel.has(iid)?S.sel.delete(iid):S.sel.add(iid);return pintarFijo(iid);}
   if(a==='hecho'||a==='cancelado'){if(!lleno(it))return;marcar(l,it,it.est===a?'':a);if(l.auto&&esTab(l))acomodar(l);return pintar();}
   if(a==='cat'){const r=el.getBoundingClientRect();S.modal={tipo:'cat',lid:l.id,iid,x:r.left,y:r.bottom,yt:r.top};return pintar();}
   if(a==='nota')return abrirNota(l,iid);
@@ -743,9 +745,11 @@ function barraHerr(l){const ns=[...S.sel].filter(id=>l.items[id]).length,rec=l.r
       +`<button data-h="deshacer" class="${(S.desh[l.id]||[]).length?'':'apag'}" aria-label="Deshacer">${SVG.deshacer}</button>`;
     if(hayG)h+=`<button data-h="fgr" class="txb${v.g?' on':''}">Filtrar grupos</button>`;}
   h+='</div>';return (ns||!rec||tab||grupos(l).length)?h:'';}
+/* Repinta dejando la fila tocada en el mismo punto de la pantalla. */
+function pintarFijo(id){const f=()=>document.querySelector(`#main [data-i="${CSS.escape(id)}"]`);const a=f(),y=a&&a.getBoundingClientRect().top;pintar();const b=f();if(a&&b){const d=b.getBoundingClientRect().top-y;if(Math.abs(d)>1)scrollBy(0,d);}}
 /* Mantener tocada una tarea la selecciona; con selección activa, un toque corto suma o quita. */
 function toqueLargo(l,m){let tm=null,x0=0,y0=0;
-  const elegir=f=>{clearTimeout(tm);tm=null;S.lp=Date.now();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.add(id);try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}const a=document.activeElement;if(a&&a.blur)a.blur();pintar();};
+  const elegir=f=>{clearTimeout(tm);tm=null;S.lp=Date.now();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.add(id);try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}const a=document.activeElement;if(a&&a.blur)a.blur();pintarFijo(id);};
   m.oncontextmenu=e=>{const f=e.target.closest('[data-i]');if(!f)return;e.preventDefault();if(tm&&m._toque)elegir(f);};  // el celular puede avisar el toque largo antes que el reloj
   m.onpointerdown=e=>{S.lp=0;clearTimeout(tm);tm=null;m._toque=e.pointerType==='touch';const f=e.target.closest('[data-i]');if(!f||e.target.closest('.arr'))return;x0=e.clientX;y0=e.clientY;tm=setTimeout(()=>elegir(f),500);};
   m.onpointermove=e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>10){clearTimeout(tm);tm=null;}};
@@ -753,7 +757,7 @@ function toqueLargo(l,m){let tm=null,x0=0,y0=0;
   m._l=l; if(m._tl)return; m._tl=1;
   m.addEventListener('click',e=>{const l=m._l;if(!l||S.vista!=='lista')return;if(S.lp&&Date.now()-S.lp<1500){S.lp=0;e.preventDefault();e.stopPropagation();return;}S.lp=0;
     if(!S.sel.size)return;const f=e.target.closest('[data-i]');if(!f||e.target.closest('.sel'))return;
-    e.preventDefault();e.stopPropagation();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);pintar();},true);}
+    e.preventDefault();e.stopPropagation();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);pintarFijo(id);},true);}
 function herramienta(l,h){
   if(h==='salir'){S.sel.clear();return pintar();}
   if(h==='grupos'){S.modal={tipo:'grupos',lid:l.id};return pintar();}
