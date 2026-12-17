@@ -271,7 +271,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.31';
+const VERSION='1.32';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -517,10 +517,12 @@ async function syncUnaCompartida(id){
 function nivel(){const rec=S.vista==='lista'&&L[S.lista]&&L[S.lista].recibida;return (S.vista==='inicio'||rec?0:1)+(S.vista==='lista'&&S.sel.size?1:0)+(S.modal?1:0)+(S.zoom?1:0);}
 function syncHist(){const L2=nivel(),n=(history.state&&history.state.n)||0;if(L2>n){for(let i=n+1;i<=L2;i++)history.pushState({n:i},'');}else if(L2===n)history.replaceState({n:L2},'');else history.go(L2-n);}
 addEventListener('popstate',e=>{const n=(e.state&&e.state.n)||0;
-  while(nivel()>n){ if(S.zoom)S.zoom=null; else if(S.modal){ if(S.modal.tipo==='nota')guardarNota(); S.modal=null; } else if(S.vista==='lista'&&S.sel.size)S.sel.clear(); else {S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;} }
+  while(nivel()>n){ if(S.zoom)S.zoom=null; else if(S.modal){ if(S.modal.tipo==='nota')guardarNota(); S.modal=null; } else if(S.vista==='lista'&&S.sel.size)S.sel.clear(); else {guardarAlSalir();S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;} }
   pintar();});
 /* Inicio directo (no depende del historial del navegador: en el PC el atrás de página se salía de la app). */
-function irInicio(){S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;S.modal=null;S.zoom=null;history.replaceState({n:0},'');scrollTo(0,0);pintar();}
+/* 1.32: salir de la lista (atrás, casita o +) guarda y sube de una lo que haya cambiado. */
+function guardarAlSalir(){if(!S.sucio)return;S.sucio=false;guardarYa();clearTimeout(tSync);tSync=null;sincronizar();toast('Guardado');}
+function irInicio(){guardarAlSalir();S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;S.modal=null;S.zoom=null;history.replaceState({n:0},'');scrollTo(0,0);pintar();}
 function lugar(){try{if(S.vista==='lista'&&S.lista)localStorage.setItem('listas_ultima',S.lista);}catch(e){}}
 function pintarSuave(){const a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&a.type!=='file'){repintar=true;return;}pintar();}
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(repintar&&!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))){repintar=false;pintar();}},50));
@@ -557,7 +559,7 @@ async function instalarC(){const ev=window.instEv;
   S.modal={tipo:'inst'};pintar();}
 /* Lista nueva desde el inicio o desde otra lista; si la abierta está vacía y sin nombre, se usa esa. */
 function abrirNueva(){const ac=S.vista==='lista'&&L[S.lista];if(ac&&!esTab(ac)&&!ac.nombre&&!items(ac).some(lleno)){const n=$('#nombre');n&&n.focus();return;}
-  const l=nuevaLista('');cambio(l);S.vista='lista';S.lista=l.id;S.q='';S.sel.clear();S.foco='nombre';scrollTo(0,0);pintar();}
+  guardarAlSalir();const l=nuevaLista('');cambio(l);S.vista='lista';S.lista=l.id;S.q='';S.sel.clear();S.foco='nombre';scrollTo(0,0);pintar();}
 function pintarInicio(){
   barraArriba(false,'Buscar');
   const q=S.q.trim().toLowerCase();

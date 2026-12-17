@@ -66,6 +66,7 @@ Subir `VERSION` en index.html y `CACHE` en sw.js en cada cambio. Para actualizar
 
 ## 1.17 (30-nov-2026) · Subidas agrupadas
 Los cambios ya no suben uno por uno (2,5 s después de cada toque): se juntan y suben a lo sumo cada 20 s mientras se edita (6 s si la lista es compartida), y de una al tocar Guardar, al salir de la app o al ocultarla. La espera no se alarga con más cambios. Si llega un cambio mientras se está subiendo, se vuelve a subir 3 s después. Probado: 10 cambios en 12 s → 1 subida (antes ~10).
+- 1.32 (16/12/2026): al salir de la lista con atrás, la casita o el +, lo cambiado se guarda y sube de una, con aviso «Guardado» (solo si hubo cambios). El ✕ sigue descartando.
 - 1.31 (16/12/2026): el ✓ guarda y se queda en la lista (aviso «Guardado» y el botón se hunde al tocarlo); botón + entre el ✓ y Ajustes para crear una lista nueva sin ir al inicio; mantener tocado cualquier punto de la fila selecciona y, con selección activa, un toque en cualquier parte de otra fila (también íconos y puntos de arrastre) la suma o la quita.
 - 1.30 (15/12/2026): con el ojo encendido, el nombre del grupo sale en letra pequeña encima de la primera tarea de cada tramo (si el grupo está repartido, se repite en cada tramo).
 - 1.29 (14/12/2026): borrar una lista (papelera o «Borrar la lista») ya no pide confirmación; queda Deshacer en el aviso.
