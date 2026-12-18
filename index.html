@@ -184,6 +184,8 @@ html[data-tema="taupe"] .mas.on .notaI{color:#e8743b!important}
 .top .ic.v:active,.top .ic.v.hund{opacity:1;transform:scale(.9);background:rgba(0,0,0,.16);box-shadow:inset 0 3px 7px rgba(0,0,0,.45)}
 .top .ic{flex:none} .top:has(#bNuevaT) .buscar{padding:9px 10px}
 .engr{color:var(--gris)} .engr.pend{color:#d97706} .engr.err{color:var(--no)}
+#alSync{position:fixed;left:0;right:0;top:0;z-index:45;background:#b42318;color:#fff;font-size:13.5px;line-height:1.3;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;text-align:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#alSync[hidden]{display:none}
 #toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom) + var(--tecl,0px));transform:translateX(-50%);background:var(--tinta);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;display:flex;gap:14px;align-items:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:92vw}
 #toast.on{opacity:1;pointer-events:auto}
 #toast button{color:#fdba74;font-weight:700}
@@ -271,7 +273,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.37';
+const VERSION='1.38';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -470,6 +472,7 @@ async function sincronizar(){
   try{ if(M.tok)await syncPropias(); }catch(e){err='Listas propias: '+e.message;}
   try{ await syncCompartidas(); }catch(e){err=(err?err+' · ':'')+'Compartidas: '+e.message;}
   ocupado=false; guardar();
+  if(err){if(!M.errDesde)M.errDesde=Date.now();M.errLlave=/llave/.test(err);}else{M.errDesde=0;M.errLlave=false;if(M.tok||Object.values(L).some(l=>l.comp))M.okSync=Date.now();}
   if(err){estadoSync='No se pudo sincronizar ('+err+'). Lo hecho sigue guardado en el aparato.';claseSync='err';}
   else if(!M.tok&&!Object.values(L).some(l=>l.comp)){estadoSync='Sin llave: las listas quedan solo en este aparato.';claseSync='';}
   else{estadoSync='Al día · '+new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});claseSync=(M.pend.length||M.pendC.length)?'pend':'ok';}
@@ -537,7 +540,16 @@ function irInicio(){guardarAlSalir();S.vista='inicio';S.sel.clear();S.q='';S.sna
 function lugar(){try{if(S.vista==='lista'&&S.lista)localStorage.setItem('listas_ultima',S.lista);}catch(e){}}
 function pintarSuave(){const a=document.activeElement;if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&a.type!=='file'){repintar=true;return;}pintar();}
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(repintar&&!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))){repintar=false;pintar();}},50));
-function ponerPunto(){const p=$('#bAj');if(p)p.className='ic engr '+(claseSync==='err'?'err':(M.pend.length||M.pendC.length)?'pend':'');ponGuard();}
+/* 1.38: aviso rojo fijo si no sube: de una si es la llave; si es otra falla, después de 1 hora. */
+function alertaSync(){let a=document.getElementById('alSync');if(demo)return;
+  const ver=claseSync==='err'&&M.errDesde&&(M.errLlave||Date.now()-M.errDesde>3600e3);
+  if(!a){if(!ver)return;a=document.createElement('div');a.id='alSync';a.setAttribute('data-uso','Aviso sin sincronizar');a.setAttribute('role','button');a.onclick=()=>{S.modal=null;S.vista='ajustes';pintar();};document.body.appendChild(a);}
+  a.hidden=!ver;document.body.style.paddingTop=ver?'':'';if(!ver)return;
+  const desde=fechaG(M.okSync||M.errDesde);
+  a.textContent=M.errLlave?'⚠ No está subiendo'+(M.okSync?' desde '+desde:'')+': la llave no sirve o venció. Toca aquí para ponerla en Ajustes. Lo escrito sigue guardado en este aparato.'
+    :'⚠ No sube desde '+desde+'. Lo escrito sigue guardado en este aparato; toca aquí para ver el detalle.';
+  document.body.style.paddingTop=a.offsetHeight+'px';}
+function ponerPunto(){alertaSync();const p=$('#bAj');if(p)p.className='ic engr '+(claseSync==='err'?'err':(M.pend.length||M.pendC.length)?'pend':'');ponGuard();}
 function pintar(){
   syncHist(); lugar();
   if(S.vista==='lista'&&(!L[S.lista]||L[S.lista].borrada))S.vista='inicio';
