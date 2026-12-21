@@ -220,7 +220,7 @@ html[data-tema="taupe"] .it.hecho .cat,html[data-tema="taupe"] .tj.hecho .cat{op
 html[data-tema="taupe"] .it.hecho .num,html[data-tema="taupe"] .it.hecho .arr{color:var(--hunTx)}
 .temas{display:flex;gap:8px}.temas .btn.on{border-color:var(--acento);color:var(--acento)}
 /* 1.40 */
-.gmas2{display:flex;align-items:center;justify-content:center;width:100%;height:30px;margin:2px 0 4px;border-radius:8px;color:var(--gris);opacity:.55}
+.gmas2{display:flex;align-items:center;justify-content:center;width:30px;margin-left:22px;height:30px;margin:2px 0 4px;border-radius:8px;color:var(--gris);opacity:.55}
 .gmas2:active{background:rgba(0,0,0,.08);opacity:1}
 .top .ic.dsh{color:var(--tinta)} .top .ic.dsh.apag{opacity:.25}
 .top .ic.act{position:relative;color:var(--tinta);opacity:.35} .top .ic.act.nuevo{opacity:1}
@@ -228,6 +228,8 @@ html[data-tema="taupe"] .it.hecho .num,html[data-tema="taupe"] .it.hecho .arr{co
 .top .ic.act.gira svg{animation:gira .8s linear infinite} @keyframes gira{to{transform:rotate(360deg)}}
 #avG{position:fixed;z-index:40;background:var(--tinta);color:#fff;font-size:16px;font-weight:700;padding:9px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #avG.on{opacity:1} html[data-tema="taupe"] #avG{background:#2f2a25;color:var(--tinta)}
+.sinnum .gmas2{margin-left:0;width:32px}
+.orden .fencb{width:100%;justify-items:center} .orden.grande .fencb svg{width:34px;height:24px}
 /* 1.25: línea de guardado, grupos, ojo de colores */
 .top{flex-wrap:wrap;row-gap:0}
 .guard{flex-basis:100%;font-size:11.5px;line-height:1;color:var(--gris);opacity:.55;padding:3px 0 0 16px;min-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -289,7 +291,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.40';
+const VERSION='1.41';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -320,7 +322,7 @@ const SVG={
   escoba:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 3.5l-7 7"/><path d="M12.5 10.5l1.8 1.8c.7.7.7 1.8 0 2.5L13 16.1 7.9 11l1.3-1.3c.7-.7 1.8-.7 2.5 0z"/><path d="M7.9 11L3.5 15.4c1.2 2.6 2.5 3.9 5.1 5.1L13 16.1"/><path d="M6 18l2-2M8.8 19.6l1.6-1.6"/></svg>',
   disco:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="8"/></svg>',
   actualizar:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></svg>',
-  fenc:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7" r="3.2"/><path d="M2 20c0-3.6 2.5-6 5.5-6s5.5 2.4 5.5 6"/><path d="M15 7h7M16.5 11.5h4M18 16h1"/></svg>',
+  fenc:'<svg viewBox="0 0 34 24" width="34" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2 20c.7-3.7 3.5-5.8 7-5.8s6.3 2.1 7 5.8"/><path d="M26 19V5M20.5 10.5 26 5l5.5 5.5" stroke-width="2.4"/></svg>',
   deshacer:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
   filtro:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></svg>',
   arr:'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>',
@@ -679,7 +681,7 @@ function pintarLista(l){
   const h0=nav?'<div class="aviso">Estás dentro del navegador de otra app: lo que hagas se puede perder al cerrarla. Abre este enlace en Chrome.</div>':'';
   let h=h0+(eC?`<div class="aviso">No se pudo abrir la lista compartida: ${esc(eC)}. Revisa la señal o pide el enlace otra vez.</div>`:'')+(l.recibida?'':`<input class="nombre" id="nombre" value="${esc(l.nombre)}" placeholder="Nombre de la lista">`)
    +barraHerr(l)
-   +`<div class="g orden sincat${l.recibida?' grande':''}"><span></span><span></span><span></span>${fl('hecho')}${fl('cancelado')}<span></span><span></span><span></span><span></span></div>`;
+   +`<div class="g orden sincat${l.recibida?' grande':''}"><span></span><span></span><span></span>${fl('hecho')}${fl('cancelado')}<span></span><span></span><span></span>${l.recibida?`<button data-h="fenc" class="fencb${fe!=null?' on':''}" aria-label="Filtrar por encargado" title="Filtrar por encargado">${SVG.fenc}</button>`:'<span></span>'}</div>`;
   if(fe!=null)h+=`<button class="escn" data-h="fencQ">Filtrando: ${fe?esc(fe):'sin encargado'} · Quitar</button>`;
   if(escondidos(l)){const n=items(l).filter(it=>lleno(it)&&grupoDe(l,it)).length;if(n)h+=`<button class="escn" data-h="ojo">${n===1?'1 tarea escondida':n+' tareas escondidas'} en grupos · Ver</button>`;}
   /* 1.35: números apagados; el botón 123 numera de corrido, en el orden que se ve. */
@@ -836,7 +838,6 @@ function barraHerr(l){const ns=[...S.sel].filter(id=>l.items[id]).length,rec=l.r
   h+='<span class="sep"></span>';
   if(tab){if(!rec)h+=`<button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button>`;h+=`<button data-h="ordenar" aria-label="Ordenar">${SVG.ordenar}</button>`;}
   else if(!ns){const hayG=grupos(l).length>0,v=vg(l);
-    if(rec)h+=`<button data-h="fenc" class="${fEnc(l)!=null?'on':''}" aria-label="Filtrar por encargado" title="Filtrar por encargado">${SVG.fenc}</button>`;
     if(hayG&&!rec)h+=`<button data-h="ojo" class="${v.esc?'on':''}" aria-label="${v.esc?'Volver a ver los grupos':'Esconder los grupos'}" title="${v.esc?'Volver a ver los grupos':'Esconder los grupos'}">${v.esc?SVG.ojoNo:SVG.ojo}</button>`;
     h+=`<button data-h="nums" class="${v.num?'on':''}" aria-label="Números" title="Números">${SVG.nums}</button>`;
     if(!rec)h+=`<button data-h="grupos" aria-label="Grupos">${SVG.grupos}</button>`
