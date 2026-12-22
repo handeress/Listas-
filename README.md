@@ -46,6 +46,7 @@ La app la crea una sola vez como lista `claude-<id>`. Claude no escribe en los a
 
 Subir `VERSION` en index.html y `CACHE` en sw.js en cada cambio. Para actualizar en el celular: cerrar y abrir dos veces con internet.
 
+- 1.42 (22/12/2026): **Novedades** (campana con número rojo en el inicio y junto al nombre de cada lista compartida): el dueño ve lo que hacen los demás (tareas nuevas, ✓/✕, notas, fotos, textos, encargado, nombre de la lista); quien recibe ve solo las tareas nuevas. Aviso con «Ver» si la app está abierta; no llega con la app cerrada. Sale del registro de cada tarea (`it.reg`, ahora también con `nuevo|texto|nota|foto|enc|desh`) y de `l.regL` (nombre y secciones); lo leído queda por aparato (`M.av`). El dueño puede borrar la nota de otra persona (caneca al lado del nombre, con Deshacer) y la nota principal («Borrar nota»); la nota borrada queda vacía con su fecha para que no vuelva al sincronizar. Prueba: `Bitacora-datos/herramientas/pruebas/novedades_listas.py`.
 - 1.0 (24/11/2026): listas con selección, categoría, hecho, cancelado y nota; ordenar, mover, +10, buscar, compartir cifrado, sin señal, buzón de Claude.
 - 1.1 (24/11/2026): engranaje para Ajustes (naranja = por enviar, rojo = error), ✓ guardar y ✕ descartar los cambios desde que se abrió la lista, línea bajo cada texto, filas más juntas, fondo verde en las hechas.
 - 1.14 (27/11/2026): número centrado; quien recibe: sin categoría ni barra de botones, flechas de ordenar más grandes, botón + agrega 5 filas.

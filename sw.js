@@ -1,5 +1,5 @@
 // Subir el número en cada cambio de la app para que el celular tome la versión nueva.
-const CACHE = 'listas-v42';
+const CACHE = 'listas-v43';
 const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'icono-192.png', 'icono-512.png', './uso.js'];
 
 self.addEventListener('install', e => {
