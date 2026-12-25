@@ -323,7 +323,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.44';
+const VERSION='1.45';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -1438,8 +1438,13 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('pagehide',()=>{guardarYa();syncYa();});
 addEventListener('beforeunload',guardarYa);
 /* 1.40: cada 5 s pregunta a GitHub si la lista compartida cambió (con ETag: si no cambió responde 304 y no gasta cupo).
-   Tu lista: si cambió, se une sola. Quien recibe: sale el punto rojo en Actualizar (al abrir o volver a la app se une sola). */
+   Tu lista: si cambió, se une sola. Quien recibe: sale el punto rojo en Actualizar (al abrir o volver a la app se une sola).
+   1.45: si pasa 1 minuto sin tocar la app, pregunta cada minuto en vez de cada 5 s; al tocarla vuelve de una a cada 5 s. */
+let tToque=Date.now(),tPregunta=0;
+for(const ev of['pointerdown','keydown','scroll','wheel'])addEventListener(ev,()=>{tToque=Date.now();},{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tToque=Date.now();});
 setInterval(async()=>{if(demo||document.visibilityState!=='visible'||ocupado||!navigator.onLine)return;
+  const ya=Date.now();if(ya-tToque>60000&&ya-tPregunta<59000)return;tPregunta=ya;
   for(const l of Object.values(L)){if(l.borrada)continue;
     for(const p of parcs(l)){try{if(await hayNuevo(l,p)){sincronizar();return;}}catch(e){}}
     if(!l.comp||l.comp.revocada)continue;
