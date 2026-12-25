@@ -301,6 +301,15 @@ html[data-tema="taupe"] .it.cancelado .num,html[data-tema="taupe"] .it.cancelado
 .lin .ql{width:36px;height:32px;display:grid;place-items:center;flex:none;color:var(--gris);opacity:.5} .lin .ql svg{width:15px;height:15px}
 .it.cancelado .lx{text-decoration:line-through}
 .selmodo .lx,.selmodo .ql{pointer-events:none}
+/* 1.44: título de grupo con nombre editable y selección de grupo */
+.gtit{min-height:44px;margin-top:4px;border-radius:8px} .gtit .gn{height:44px;gap:0;overflow:visible}
+.gtit .gpl{height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:5px;flex:none;color:inherit}
+.gtit .gnom{height:44px;min-width:44px;flex:0 1 auto;padding:0 8px 0 4px;font:inherit;color:inherit;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gtit .gres{height:44px;flex:1 0 56px;display:flex;align-items:center;gap:8px;color:var(--acento)} .gtit .gcp{display:grid;place-items:center}
+.gtit .gin{flex:1;min-width:0;height:38px;border:0;border-bottom:2px solid var(--acento);background:none;outline:none;color:var(--tinta);font:inherit;font-size:16px;font-weight:700;padding:0 4px;user-select:text;-webkit-user-select:text}
+.gtit.selg{box-shadow:inset 0 0 0 2px var(--acento)}
+.herr .cuenta svg{flex:none} .herr.fija .cuenta{flex:none}
+.sth{margin:16px 2px 4px;font-size:13px;color:var(--acento)}
 </style>
 </head>
 <body>
@@ -314,7 +323,7 @@ window.instEv=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault()
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
 <script>
 'use strict';
-const VERSION='1.43';
+const VERSION='1.44';
 const GH={dueno:'handeress',repo:'Bitacora-datos',carpeta:'listas-personales'};   // listas propias (privado, llave de la Bitácora)
 const GC={dueno:'handeress',repo:'Listas-compartidas',carpeta:'c'};                // listas compartidas (privado, cifradas)
 const CATS=[['🛒','Mercado'],['🔧','Herramienta'],['🪵','Madera'],['🔩','Ferretería'],['🎨','Pintura'],
@@ -377,7 +386,7 @@ const S={flash:new Set(),estC:{},pleg:new Set((()=>{try{return JSON.parse(localS
 let estadoSync='', claseSync='', ocupado=false, otraVez=false, tSync=null, tSyncHasta=0, tGuardar, repintar=false;
 /* Subidas agrupadas: los cambios se juntan y suben a lo sumo cada 20 s mientras se edita (6 s si la lista es
    compartida), y siempre al guardar, al salir de la app o al ocultarla. La espera nunca se alarga con más cambios. */
-function programarSync(l,ms){const comp=l&&l.comp&&!l.comp.revocada;const espera=ms||(comp&&!l.recibida?2000:20000);const hasta=Date.now()+espera;
+function programarSync(l,ms){const comp=compartida(l);const espera=ms||(comp&&!l.recibida?2000:20000);const hasta=Date.now()+espera;
   if(tSync&&hasta>=tSyncHasta)return;clearTimeout(tSync);tSyncHasta=hasta;tSync=setTimeout(()=>{tSync=null;sincronizar();},espera);}
 function syncYa(){if(!tSync)return;clearTimeout(tSync);tSync=null;sincronizar();}
 
@@ -401,18 +410,25 @@ const notaLlena=n=>!!(n&&((n.txt||'').trim()||(n.imgs||[]).length));
 const conNota=it=>notaLlena(it.nota)||Object.values(it.notas||{}).some(notaLlena);
 const fotosDe=it=>((it.nota||{}).imgs||[]).length+Object.values(it.notas||{}).reduce((a,n)=>a+((n&&n.imgs)||[]).length,0);
 /* Personas de una lista compartida: el dueño es 'dueno'; cada quien abre el enlace recibe un id y queda en parts con la hora en que entró (Usuario 1, 2… por orden). */
+/* 1.44: grupos seleccionados (toque largo en el título). S.sel lleva sus tareas, así sirven los mismos botones; al limpiar S.sel se limpian los dos. */
+S.selG=new Set();S.sel.clear=function(){S.selG.clear();Set.prototype.clear.call(this);};
+const haySel=()=>S.sel.size+S.selG.size;
 const yo=l=>l.recibida?((l.comp&&l.comp.uid)||'?'):'dueno';
-const partes=l=>Object.entries(l.parts||{}).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1)).map(x=>x[0]);
+/* 1.44: grupos compartidos por separado. l.parc[id]={id,key,tok,gs:[grupos],nombre,tn,creada,parts,regL,fuera:{tarea:hora},revocada,t}. Solo los tiene el dueño; nunca viajan a quien recibe. */
+const parcs=l=>l.recibida?[]:Object.values(l.parc||{}).filter(p=>!p.revocada);
+const parcDe=(l,gid)=>parcs(l).some(p=>p.gs.includes(gid));
+const partsT=l=>{const ps=parcs(l);return ps.length?Object.assign({},...ps.map(p=>p.parts||{}),l.parts||{}):l.parts||{};};
+const partes=l=>Object.entries(partsT(l)).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1)).map(x=>x[0]);
 const numU=(l,u)=>partes(l).indexOf(u)+1;
 const nomU=(l,u)=>u==='dueno'?(l.recibida?'Dueño':'Tú'):((l.recibida&&u===yo(l)?'Tú · ':'')+'Usuario '+(numU(l,u)||'?'));
 /* Desde la tercera persona que recibe la lista, el nombre de las tareas queda bloqueado para todos los que la recibieron (no para el dueño). */
 const bloqueada=l=>!!(l&&l.recibida&&partes(l).length>=3);
 const puedeTexto=(l,it)=>!bloqueada(l)||!lleno(it)||it.por===yo(l);
-const etiq=(l,it)=>it.por&&it.por!=='dueno'&&l.comp?'U'+(numU(l,it.por)||'?'):'';
-function marcar(l,it,e){it.est=e;if(l.comp)it.reg=(it.reg||[]).concat({u:yo(l),e,t:Date.now()}).slice(-30);tocar(l,it);}
+const etiq=(l,it)=>it.por&&it.por!=='dueno'&&(l.comp||l.parc)?'U'+(numU(l,it.por)||'?'):'';
+function marcar(l,it,e){it.est=e;if(l.comp||compartida(l))it.reg=(it.reg||[]).concat({u:yo(l),e,t:Date.now()}).slice(-30);tocar(l,it);}
 /* 1.42: el registro de cada tarea (it.reg) guarda también lo demás que hace quien recibe: nuevo, texto, nota, foto, enc, desh. Del dueño solo se anota lo nuevo.
    Escribir seguido cuenta una vez (5 min). l.regL: cambios del nombre de la lista y de las secciones. */
-const compartida=l=>!!(l&&l.comp&&!l.comp.revocada);
+const compartida=l=>!!(l&&((l.comp&&!l.comp.revocada)||parcs(l).length));
 function anotar(l,it,e){if(!compartida(l)||(!l.recibida&&e!=='nuevo'))return;const u=yo(l),h=Date.now(),de=it===l?'regL':'reg',rg=it[de]||[];
   if(e==='texto'||e==='nombre'||e==='sec'){if(rg.some(g=>g.u===u&&(g.e===e||g.e==='nuevo')&&h-g.t<300e3))return;}
   it[de]=rg.concat({u,e,t:h}).slice(-30);}
@@ -495,6 +511,9 @@ function fusionar(loc,rem){
     for(const k of sids){const a=(loc.secs||{})[k],b=(rem.secs||{})[k];const x=!a?b:!b?a:((a.t||0)>=(b.t||0)?a:b);if(r.quit[k]&&r.quit[k]>=(x.t||0))continue;r.secs[k]=x;}}
   if(loc.grupos||rem.grupos){r.grupos={};const gids=new Set([...Object.keys(loc.grupos||{}),...Object.keys(rem.grupos||{})]);
     for(const k of gids){const a=(loc.grupos||{})[k],b=(rem.grupos||{})[k];const x=!a?b:!b?a:((a.t||0)>=(b.t||0)?a:b);if(r.quit[k]&&r.quit[k]>=(x.t||0))continue;r.grupos[k]=x;}}
+  if(loc.parc||rem.parc){r.parc={};const ma=(a,b,f)=>{const m=Object.assign({},a);for(const[k,v]of Object.entries(b||{}))m[k]=k in m?f(m[k],v):v;return m;};
+    for(const k of new Set([...Object.keys(loc.parc||{}),...Object.keys(rem.parc||{})])){const a=(loc.parc||{})[k],b=(rem.parc||{})[k];
+      r.parc[k]=!a?b:!b?a:Object.assign({},(a.t||0)>=(b.t||0)?a:b,{parts:ma(a.parts,b.parts,Math.min),fuera:ma(a.fuera,b.fuera,Math.max)},a.revocada||b.revocada?{revocada:true}:{});}}
   return r;
 }
 
@@ -532,7 +551,7 @@ async function sincronizar(){
   if(!navigator.onLine){estadoSync='Sin señal: todo queda guardado en el aparato.';claseSync='pend';ponerPunto();return;}
   ocupado=true; let err='';
   try{ if(M.tok)await syncPropias(); }catch(e){err='Listas propias: '+e.message;}
-  try{ await syncCompartidas(); }catch(e){err=(err?err+' · ':'')+'Compartidas: '+e.message;}
+  try{ await syncCompartidas(!err); }catch(e){err=(err?err+' · ':'')+'Compartidas: '+e.message;}
   ocupado=false; guardar();
   if(err){if(!M.errDesde)M.errDesde=Date.now();M.errLlave=/llave/.test(err);}else{M.errDesde=0;M.errLlave=false;if(M.tok||Object.values(L).some(l=>l.comp))M.okSync=Date.now();}
   if(err){estadoSync='No se pudo sincronizar ('+err+'). Lo hecho sigue guardado en el aparato.';claseSync='err';}
@@ -562,11 +581,15 @@ function desdeBuzon(lid,d){if(d.tipo==='tablero'&&Array.isArray(d.secciones)){co
   const l={id:lid,nombre:d.nombre||d.titulo||'Lista de Claude',t:Date.now(),creada:new Date().toISOString(),items:{},quit:{},deClaude:true};let o=0;
   for(const x of (d.items||[])){const it=nuevoItem(o++);it.txt=typeof x==='string'?x:(x.txt||x.titulo||'');it.cat=x.cat||'';if(x.nota)it.nota={txt:String(x.nota),imgs:[]};l.items[it.id]=it;}
   agregarVacios(l,Math.max(0,10-o)); L[lid]=l; M.pend.push(lid);}
-async function syncCompartidas(){
+async function syncCompartidas(propiasOk){
   let fallo=null;
   for(const l0 of Object.values(L)){ if(!l0.comp||l0.comp.revocada||l0.borrada&&l0.recibida)continue;
     try{ await syncUnaCompartida(l0.id); S.estC[l0.id]={t:Date.now()}; }
     catch(e){ S.estC[l0.id]={t:Date.now(),err:e.message}; fallo=e; } }
+  /* Los grupos compartidos solo se tocan si las listas propias subieron: así el otro aparato del dueño sabe primero qué tarea salió del grupo y no la borra. */
+  if(propiasOk)for(const l0 of Object.values(L)){ if(l0.borrada)continue;
+    for(const p of parcs(l0)){ try{ await syncParcial(l0.id,p.id); S.estC[p.id]={t:Date.now()}; }
+      catch(e){ S.estC[p.id]={t:Date.now(),err:e.message}; fallo=e; } } }
   if(M.tok&&M.pend.length)await syncPropias();
   if(fallo)throw fallo;
 }
@@ -586,11 +609,80 @@ async function syncUnaCompartida(id){
   throw new Error('la otra persona estaba guardando al mismo tiempo; se reintenta');
 }
 
+/* ---------- 1.44: compartir solo unos grupos ----------
+   Quien recibe ve una lista normal con esos grupos. El dueño une lo que llega dentro de su lista y manda solo las tareas que están en esos grupos.
+   El grupo y el puesto de cada tarea los decide el dueño. Lo que sale del grupo se quita para quien recibe con su hora en p.fuera, que nunca borra la tarea del dueño. */
+const enParc=(l,p,it)=>{const g=grupoDe(l,it);return !!g&&p.gs.includes(g);};
+const canon=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v);
+function unirParcial(l,p,rem){let hubo=false;const ri=rem.items||{},rq={},ahora=Date.now();p.fuera=p.fuera||{};
+  for(const[k,t]of Object.entries(rem.quit||{})){const a=l.items[k];if((a&&!enParc(l,p,a))||p.fuera[k]>=t||(rem.grupos||{})[k]||(l.grupos||{})[k])continue;rq[k]=t;}
+  const li={},lq={};for(const it of Object.values(l.items))if(enParc(l,p,it)||ri[it.id])li[it.id]=it;
+  for(const k of[...Object.keys(ri),...Object.keys(rq)])if((l.quit||{})[k])lq[k]=l.quit[k];
+  const f=fusionar({id:p.id,nombre:p.nombre,t:p.tn||0,items:li,quit:lq,parts:p.parts,regL:p.regL},{nombre:rem.nombre,t:rem.t,items:ri,quit:rq,parts:rem.parts,regL:rem.regL});
+  const vivos=p.gs.filter(g=>(l.grupos||{})[g]);let ant=null;
+  for(const x of Object.values(ri).sort((a,b)=>a.o-b.o)){const k=x.id,m=f.items[k],a=l.items[k];if(!m)continue;
+    if(a){const y=Object.assign({},m,{o:a.o});if(a.n)y.n=a.n;else delete y.n;if(a.g)y.g=a.g;else delete y.g;
+      if(canon(y)!==canon(a)){l.items[k]=y;hubo=true;if((y.t||0)>(a.t||0))S.flash.add(k);}}
+    else{if(!lleno(x))continue;const y=Object.assign({},m);if(!vivos.includes(y.g)){if(vivos.length)y.g=vivos[0];else delete y.g;y.t=Math.max(ahora,(y.t||0)+1);}
+      const its=items(l),prev=ant&&l.items[ant]||its.filter(z=>lleno(z)&&grupoDe(l,z)===y.g).pop()||its.filter(lleno).pop(),i=prev?its.indexOf(prev):-1,sg=its[i+1];
+      y.o=prev?(sg?(prev.o+sg.o)/2:prev.o+1):(its[0]?its[0].o-1:0);y.n=Math.max(0,...its.map(z=>z.n||0))+1;
+      l.items[k]=y;if(l.quit)delete l.quit[k];hubo=true;S.flash.add(k);}
+    if(l.items[k]&&enParc(l,p,l.items[k]))ant=k;}
+  for(const[k,t]of Object.entries(rq)){const a=l.items[k];if(a&&(a.t||0)<=t){delete l.items[k];l.quit=l.quit||{};l.quit[k]=t;hubo=true;}}
+  /* Lo que ya no está en estos grupos sale; lo que volvió, vuelve a entrar con hora nueva. */
+  for(const x of Object.values(ri)){const a=l.items[x.id];if(a&&!enParc(l,p,a)&&(lleno(x)||lleno(a))&&!(p.fuera[x.id]>=(x.t||0))){p.fuera[x.id]=Math.max(ahora,x.t||0,a.t||0);hubo=true;}}
+  for(const k of Object.keys(p.fuera)){const a=l.items[k];if(a&&enParc(l,p,a)&&(a.t||0)<=p.fuera[k]){a.t=p.fuera[k]+1;hubo=true;}}
+  const de=canon([p.nombre,p.tn||0,p.parts||{},p.regL||[]]);p.nombre=f.nombre;p.tn=f.t||0;p.parts=f.parts||{};if(f.regL)p.regL=f.regL;
+  if(canon([p.nombre,p.tn,p.parts,p.regL||[]])!==de){p.t=ahora;hubo=true;}
+  if(hubo){clearTimeout(S.tFlash);S.tFlash=setTimeout(()=>S.flash.clear(),2600);if(!M.pend.includes(l.id))M.pend.push(l.id);
+    if(l.comp&&!l.comp.revocada){if(!M.pendC.includes(l.id))M.pendC.push(l.id);programarSync(l);}}
+  return hubo;}
+function paqueteParcial(l,p,rem){rem=rem||{};const ri=rem.items||{},r={id:p.id,nombre:p.nombre,t:p.tn||0,creada:p.creada,grupos:{},items:{},quit:Object.assign({},rem.quit||{}),parts:p.parts||{}};if(p.regL)r.regL=p.regL;
+  for(const g of grupos(l))if(p.gs.includes(g.id))r.grupos[g.id]=g;
+  let o=0;for(const it of items(l)){if(!enParc(l,p,it))continue;const x=ri[it.id];if(!lleno(it)&&!x)continue;const y=Object.assign({},it,{o:o++});
+    if(x&&x.t===it.t){y.o=x.o;if(x.n)y.n=x.n;else delete y.n;}r.items[it.id]=y;}
+  for(const x of Object.values(ri))if(!r.items[x.id]&&!lleno(x)&&!l.items[x.id]&&!(l.quit||{})[x.id])r.items[x.id]=x;  // filas vacías de quien recibe
+  for(const k of new Set([...Object.keys(ri),...Object.keys(rem.quit||{}),...Object.keys(rem.grupos||{}),...p.gs])){const t=Math.max((l.quit||{})[k]||0,l.items[k]&&!r.items[k]?(p.fuera||{})[k]||0:0);if(t&&!r.items[k]&&!r.grupos[k]&&!(r.quit[k]>=t))r.quit[k]=t;}
+  return r;}
+async function syncParcial(lid,pid){
+  for(let intento=0;intento<3;intento++){ let l=L[lid],p=((l&&l.parc)||{})[pid]; if(!p||p.revocada)return;
+    const ruta=GC.carpeta+'/'+pid+'.json',d=await leer(GC,p.tok,ruta); l=L[lid];p=((l&&l.parc)||{})[pid]; if(!p||p.revocada)return;
+    if(d.datos&&d.datos.revocada){ p.revocada=true;p.t=Date.now();if(!M.pend.includes(lid))M.pend.push(lid);return; }
+    let rem=null; if(d.datos&&d.datos.ct){ try{rem=await descifrar(p.key,d.datos);}catch(e){throw new Error('no pude abrir los grupos compartidos');} l=L[lid];p=l.parc[pid]; if(!p||p.revocada)return; unirParcial(l,p,rem); }
+    /* Primero sube la lista del dueño y después lo compartido (si sigue escribiendo, queda para la vuelta siguiente). */
+    for(let i=0;i<3&&M.tok&&M.pend.includes(lid);i++)await syncPropias();
+    if(M.tok&&M.pend.includes(lid)){programarSync(L[lid]);return;}
+    l=L[lid];p=l.parc[pid]; if(!p||p.revocada)return;
+    M.shaC=M.shaC||{};if(d.sha)M.shaC[pid]=d.sha;
+    const pq=paqueteParcial(l,p,rem); if(rem&&canon(Object.assign({},rem,{tipo:undefined,secs:undefined,creada:pq.creada}))===canon(pq))return;
+    const w=await escribir(GC,p.tok,ruta,await cifrar(p.key,pq),d.sha,'Grupos compartidos');
+    if(!w.conflicto){if(w.sha)M.shaC[pid]=w.sha;return;} }
+  throw new Error('la otra persona estaba guardando al mismo tiempo; se reintenta');
+}
+async function compartirG(l,gs,op){const p=parcs(l).find(p=>canon(p.gs.slice().sort())===canon(gs.slice().sort())),nom=p?p.nombre:gs.map(g=>((l.grupos||{})[g]||{}).nombre||'Sin nombre').join(' · ');
+  const cerrar=()=>{S.modal=null;S.sel.clear();pintar();};
+  if(op==='copia'){cerrar();return enviar(nom,gs.filter(g=>l.grupos[g]).map(g=>(l.grupos[g].nombre||'Sin nombre').toUpperCase()+'\n'+items(l).filter(it=>lleno(it)&&grupoDe(l,it)===g).map(it=>lineaTxt(it)+textoLin(it)).join('\n')).join('\n\n'));}
+  if(demo)return toast('En modo de prueba no se comparte');
+  if(op==='copiar'){cerrar();try{await navigator.clipboard.writeText(enlace(p));toast('Enlace copiado');}catch(e){toast('No se pudo copiar');}return;}
+  if(op==='enlace'){cerrar();return enviarEnlace(l,p);}
+  if(op==='dejar'){const ruta=GC.carpeta+'/'+p.id+'.json';let w;
+    try{for(let i=0;i<3;i++){const d=await leer(GC,p.tok,ruta);w=await escribir(GC,p.tok,ruta,{revocada:true},d.sha,'Deja de compartir');if(!w.conflicto)break;}if(w.conflicto)throw 0;}catch(e){return toast('Sin conexión: inténtalo con señal');}
+    const q=l.parc[p.id];q.revocada=true;q.t=l.t=Date.now();cambio(l);cerrar();return toast('Ya no se comparte');}
+  if(op==='juntos'){
+    if(!M.tokC){S.sel.clear();S.modal=null;S.vista='ajustes';S.avisoC=true;return pintar();}
+    if(!navigator.onLine)return toast('Necesitas señal para compartir');
+    if(S.creaP)return;S.creaP=true;
+    const h=Date.now(),n={id:nid()+nid(),key:b64u(crypto.getRandomValues(new Uint8Array(32))),tok:M.tokC,gs:gs.slice(),nombre:nom,tn:h,t:h,creada:new Date(h).toISOString(),parts:{},fuera:{}};
+    try{const w=await escribir(GC,n.tok,GC.carpeta+'/'+n.id+'.json',await cifrar(n.key,paqueteParcial(l,n,null)),undefined,'Grupos compartidos');if(w.conflicto)throw new Error('inténtalo otra vez');}
+    catch(e){return toast('No se pudo compartir: '+e.message);}finally{S.creaP=false;}
+    l.parc=l.parc||{};l.parc[n.id]=n;l.t=Date.now();baseAvisos();cambio(l);await iput('L',L);await iput('M',M);S.estC[n.id]={t:Date.now()};cerrar();enviarEnlace(l,n);}
+}
+
 /* ---------- 1.40: compartidas ---------- */
 const ETAG={};
-async function hayNuevo(l){const c=l.comp,ruta=GC.carpeta+'/'+c.id+'.json';const hd={'Authorization':'Bearer '+c.tok,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};if(ETAG[l.id])hd['If-None-Match']=ETAG[l.id];
+async function hayNuevo(l,c){const k=c?c.id:l.id;c=c||l.comp;const ruta=GC.carpeta+'/'+c.id+'.json';const hd={'Authorization':'Bearer '+c.tok,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};if(ETAG[k])hd['If-None-Match']=ETAG[k];
   const r=await fetch('https://api.github.com/repos/'+GC.dueno+'/'+GC.repo+'/contents/'+ruta.split('/').map(encodeURIComponent).join('/'),{cache:'no-store',headers:hd});
-  if(r.status===304||!r.ok)return false;ETAG[l.id]=r.headers.get('ETag')||'';const j=await r.json();return !!j.sha&&j.sha!==((M.shaC||{})[l.id]);}
+  if(r.status===304||!r.ok)return false;ETAG[k]=r.headers.get('ETag')||'';const j=await r.json();return !!j.sha&&j.sha!==((M.shaC||{})[k]);}
 function ponAct(l){const b=$('#bAct');if(b&&S.lista===l.id)b.classList.toggle('nuevo',!!S.nuevo[l.id]);}
 function actualizarC(l){if(!navigator.onLine)return toast('Sin señal');const b=$('#bAct');if(b)b.classList.add('gira');sincronizar().then(()=>{const e=S.estC[l.id];toast(e&&e.err?'No se pudo actualizar':'Actualizada');});}
 const fEnc=l=>l&&l.recibida&&S.fenc[l.id]!=null?S.fenc[l.id]:null;
@@ -621,7 +713,7 @@ function avisoGuardado(){const g=$('#bGuar');if(!g)return toast('Guardado');cons
    quien recibe, solo las tareas nuevas. Lo leído se guarda en este aparato: M.av[lista]=[claves]. */
 const FRASE={nuevo:'agregó',texto:'cambió',nota:'escribió nota en',foto:'puso foto en',enc:'cambió el encargado de',hecho:'marcó ✓',cancelado:'marcó ✕','':'desmarcó',desh:'deshizo un cambio en',nombre:'cambió el nombre de la lista',sec:'cambió una sección'};
 const MARCA={hecho:1,cancelado:1,'':1};
-function eventos(l){const r=[];if(!compartida(l)||l.borrada)return r;const me=yo(l),ps=l.parts||{};
+function eventos(l){const r=[];if(!compartida(l)||l.borrada)return r;const me=yo(l),ps=partsT(l);
   const mira=(reg,iid)=>{for(const g of reg||[]){if(g.u===me||(g.u!=='dueno'&&!ps[g.u])||(l.recibida&&g.e!=='nuevo'))continue;r.push({k:iid+'|'+g.t+g.u+g.e,l:l.id,i:iid,u:g.u,e:g.e,t:g.t});}};
   for(const it of Object.values(l.items||{}))if(lleno(it))mira(it.reg,it.id);mira(l.regL,'');return r;}
 const leidos=l=>new Set((M.av||{})[l.id]||[]);
@@ -654,7 +746,7 @@ function irAviso(x){const l=L[x.l];S.modal=null;if(!l||l.borrada)return pintar()
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-camp]');if(b)abrirAvisos(b.dataset.camp);});
 
 /* ---------- Pintar ---------- */
-function nivel(){const rec=S.vista==='lista'&&L[S.lista]&&L[S.lista].recibida;return (S.vista==='inicio'||rec?0:1)+(S.vista==='lista'&&S.sel.size?1:0)+(S.modal?1:0)+(S.zoom?1:0);}
+function nivel(){const rec=S.vista==='lista'&&L[S.lista]&&L[S.lista].recibida;return (S.vista==='inicio'||rec?0:1)+(S.vista==='lista'&&haySel()?1:0)+(S.modal?1:0)+(S.zoom?1:0);}
 /* 1.37: mientras el navegador retrocede por orden de la app no se pide otro retroceso (dos repintadas seguidas cerraban la ventana abierta o sacaban de la lista). */
 let yendo=0;
 function retroceder(d){const k=++cuentaIr;yendo=k;history.go(d);setTimeout(()=>{if(yendo===k){yendo=0;syncHist();}},700);}
@@ -662,7 +754,7 @@ let cuentaIr=0;
 function syncHist(){if(yendo)return;const L2=nivel(),n=(history.state&&history.state.n)||0;if(L2>n){for(let i=n+1;i<=L2;i++)history.pushState({n:i},'');}else if(L2===n)history.replaceState({n:L2},'');else retroceder(L2-n);}
 addEventListener('popstate',e=>{if(yendo){yendo=0;syncHist();return;}
   const n=(e.state&&e.state.n)||0;
-  while(nivel()>n){ if(S.zoom)S.zoom=null; else if(S.modal){ if(S.modal.tipo==='nota')guardarNota(); S.modal=null; } else if(S.vista==='lista'&&S.sel.size)S.sel.clear(); else {guardarAlSalir();S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;} }
+  while(nivel()>n){ if(S.zoom)S.zoom=null; else if(S.modal){ if(S.modal.tipo==='nota')guardarNota(); S.modal=null; } else if(S.vista==='lista'&&haySel())S.sel.clear(); else {guardarAlSalir();S.vista='inicio';S.sel.clear();S.q='';S.snapId=null;} }
   pintar();});
 /* Inicio directo (no depende del historial del navegador: en el PC el atrás de página se salía de la app). */
 /* 1.32: salir de la lista (atrás, casita o +) guarda y sube de una lo que haya cambiado. */
@@ -726,7 +818,7 @@ function pintarInicio(){
     if(q){hits=items(l).filter(it=>((it.txt||'')+' '+lineas(it).map(x=>x.txt).join(' ')+' '+((it.nota||{}).txt||'')).toLowerCase().includes(q)).map(it=>it.txt);
       if(!(l.nombre||'').toLowerCase().includes(q)&&!hits.length)continue;}
     const p=pendientes(l);
-    h+=`<div class="fila-w"><button class="fila-l" data-l="${esc(l.id)}"><span class="n">${esTab(l)?`<span class="tipo-t">${SVG.tab}</span>`:''}${esc(l.nombre||'Sin nombre')}${hits.length?`<span class="hits">${esc(hits.slice(0,3).join(' · '))}</span>`:''}</span>${l.comp&&!l.comp.revocada?`<span class="cp">${SVG.comp.replace(/24/g,'16')}</span>`:''}${(n=>n?`<span class="nv">${n>99?'99+':n}</span>`:'')(sinLeer(l))}<span class="c">${p||''}</span></button><button class="bl" data-bl="${esc(l.id)}" aria-label="Eliminar lista">${SVG.borrar}</button></div>`;}
+    h+=`<div class="fila-w"><button class="fila-l" data-l="${esc(l.id)}"><span class="n">${esTab(l)?`<span class="tipo-t">${SVG.tab}</span>`:''}${esc(l.nombre||'Sin nombre')}${hits.length?`<span class="hits">${esc(hits.slice(0,3).join(' · '))}</span>`:''}</span>${compartida(l)?`<span class="cp">${SVG.comp.replace(/24/g,'16')}</span>`:''}${(n=>n?`<span class="nv">${n>99?'99+':n}</span>`:'')(sinLeer(l))}<span class="c">${p||''}</span></button><button class="bl" data-bl="${esc(l.id)}" aria-label="Eliminar lista">${SVG.borrar}</button></div>`;}
   if(!h)h=`<div class="vacio">${q?'Nada con esa búsqueda.':'Toca + para crear tu primera lista.'}</div>`;
   /* 1.24: en la app instalada sin listas (iPhone guarda aparte de Safari) se puede pegar el enlace compartido */
   if(!q&&!ls.length&&enApp()&&!demo)h+=`<div class="pegar"><label>¿Te compartieron una lista? Pega aquí el enlace:</label><input class="campo" id="enlaceC" placeholder="https://handeress.github.io/Listas-/#u=…"><button class="btn pri" id="bEnlaceC">Abrir</button></div>`;
@@ -753,7 +845,7 @@ function pintarLista(l){
   const q=S.q.trim().toLowerCase();
   let vis=items(l); if(q)vis=vis.filter(it=>lleno(it)&&((it.txt||'')+' '+lineas(it).map(x=>x.txt).join(' ')+' '+((it.nota||{}).txt||'')).toLowerCase().includes(q));
   const fe=fEnc(l);if(fe!=null)vis=vis.filter(it=>lleno(it)&&(it.enc||'')===fe);
-  const ns=S.sel.size, o=S.orden[l.id]||{};
+  const ns=haySel(), o=S.orden[l.id]||{};
   const fl=c=>`<button class="${o.c===c?'on':''}${c==='txt'?' izq':''}" data-or="${c}" aria-label="Ordenar"><span style="display:block;transform:rotate(${o.c===c&&o.d<0?180:0}deg)">${SVG.flecha}</span></button>`;
   const eC=l.recibida&&S.estC[l.id]&&S.estC[l.id].err, nav=l.recibida&&/FBAN|FBAV|Instagram|Line\/|TikTok/i.test(navigator.userAgent);
   const h0=nav?'<div class="aviso">Estás dentro del navegador de otra app: lo que hagas se puede perder al cerrarla. Abre este enlace en Chrome.</div>':'';
@@ -768,7 +860,8 @@ function pintarLista(l){
   for(const b of bloques(l,vis)){const gid=b.g&&b.g.id;
     if(b.g){if((q||fe!=null)&&!b.its.length)continue;if(gid==='_sin'&&!b.its.length)continue;
       const ll=b.its.filter(lleno),pend=ll.filter(x=>!x.est).length,pl=!q&&S.pleg.has('g:'+gid);
-      h+=`<div class="gtit" data-gt="${esc(gid)}"><button class="gn" data-gpl><span class="plg${pl?' cerrada':''}">${SVG.chev.replace(/20/g,'16')}</span>${b.g.c>=0?`<span class="pto" style="background:${colorG(b.g.c)}"></span>`:''}${esc(b.g.nombre||'Sin nombre')}${ll.length?` <span class="gc">${pend}/${ll.length}</span>`:''}</button></div><div class="grp" data-gr="${esc(gid)}">`;
+      h+=`<div class="gtit${S.selG.has(gid)?' selg':''}" data-gt="${esc(gid)}"><div class="gn"><button class="gpl" data-gpl aria-label="Abrir o cerrar grupo"><span class="plg${pl?' cerrada':''}">${SVG.chev.replace(/20/g,'16')}</span>${b.g.c>=0?`<span class="pto" style="background:${colorG(b.g.c)}"></span>`:''}</button>`
+        +(S.gEd&&S.gEd.lid===l.id&&S.gEd.gid===gid?campoG(b.g.nombre):`<button class="gnom" ${gid==='_sin'||l.recibida?'data-gpl aria-label="Abrir o cerrar grupo"':'data-gnm aria-label="Editar nombre del grupo"'}>${esc(b.g.nombre||'Sin nombre')}</button><button class="gres" data-gpl aria-label="Abrir o cerrar grupo">${parcDe(l,gid)?`<span class="gcp">${SVG.comp.replace(/24"/g,'15"').replace('0 0 24 15"','0 0 24 24"')}</span>`:''}${ll.length?`<span class="gc">${pend}/${ll.length}</span>`:''}</button>`)+`</div></div><div class="grp" data-gr="${esc(gid)}">`;
       if(pl){h+='</div>';continue;}}
     for(const it of b.its){const sel=S.sel.has(it.id),ed=puedeTexto(l,it),et=etiq(l,it);
     h+=`<div class="g it sincat ${it.est}${lineas(it).length?' divi':''}${S.flash.has(it.id)?' flash':''}" data-i="${esc(it.id)}">
@@ -783,7 +876,8 @@ function pintarLista(l){
       ${it.enc?`<button class="enc on" data-a="enc" aria-label="Encargado" title="${esc(it.enc)}">${esc(it.enc)}</button>`:`<button class="enc" data-a="enc" aria-label="Encargado">${SVG.persona}</button>`}${lineas(it).length?`<div class="lins">${lineas(it).map(x=>`<div class="lin" data-l="${esc(x.id)}"><textarea class="lx" rows="1"${ed&&!ns?'':' readonly'}>${esc(x.txt)}</textarea>${ed?`<button class="ql" aria-label="Quitar línea">${SVG.no}</button>`:''}</div>`).join('')}</div>`:''}</div>`;}
     if(b.g){if(!q&&fe==null)h+=`<button class="gmas2" data-gmas2="${esc(gid)}" aria-label="Agregar tarea al grupo">${SVG.masG.replace(/30/g,'18')}</button>`;h+='</div>';}}
   if(q&&!vis.length)h+=`<div class="vacio">Nada con esa búsqueda.</div>`;
-  h+=`<div class="pie-l"><button class="btn" id="bMas10" aria-label="Agregar filas">${SVG.masG.replace(/30/g,'20')}${l.recibida?'':' 10'}</button><span style="flex:1"></span><button class="btn" id="bCopiar" aria-label="Copiar lista">${SVG.copiar}</button><button class="btn" id="bComp" aria-label="Compartir">${SVG.comp}${l.comp&&!l.comp.revocada?estadoComp(l,'compartida'):''}</button></div>`;
+  if(S.gEd&&S.gEd.lid===l.id&&!S.gEd.gid)h+=`<div class="gtit"><div class="gn"><span class="gpl"><span class="pto" style="background:var(--linea)"></span></span>${campoG('')}</div></div>`;
+  h+=`<div class="pie-l"><button class="btn" id="bMas1" aria-label="Agregar una fila">${SVG.masG.replace(/30/g,'20')}</button>${l.recibida?'':`<button class="btn" id="bGrupoN" aria-label="Nuevo grupo">${SVG.masG.replace(/30/g,'20')} grupo</button>`}<span style="flex:1"></span><button class="btn" id="bCopiar" aria-label="Copiar lista">${SVG.copiar}</button><button class="btn" id="bComp" aria-label="Compartir">${SVG.comp}${l.comp&&!l.comp.revocada?estadoComp(l,'compartida'):''}</button></div>`;
   const m=$('#main'); m.innerHTML=h; m.classList.toggle('selmodo',!!ns);m.classList.toggle('sinnum',!conNum&&!hayU);m.classList.toggle('conenc',items(l).some(it=>lleno(it)&&it.enc));
   const nm=$('#nombre'); if(nm){nm.oninput=()=>{l.nombre=nm.value;l.t=Date.now();anotar(l,l,'nombre');cambio(l);};
   nm.onkeydown=e=>{if(e.key==='Enter'||e.key==='ArrowDown'){e.preventDefault();const t=m.querySelector('.tx');if(t){t.focus();alFinal(t);}}};
@@ -802,8 +896,10 @@ function pintarLista(l){
   m.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>herramienta(l,b.dataset.h));
   m.querySelectorAll('[data-or]').forEach(b=>b.onclick=()=>ordenar(l,b.dataset.or));
   lineasFila(l,m); toqueLargo(l,m); titulosGrupo(l,m);
-  $('#bMas10').onclick=()=>{agregarVacios(l,l.recibida?5:10);cambio(l);pintar();setTimeout(()=>scrollTo(0,document.body.scrollHeight),50);};
-  $('#bComp').onclick=()=>{S.modal={tipo:'compartir',lid:l.id};pintar();};
+  /* 1.44: + agrega una sola fila y la deja lista para escribir; + grupo crea el grupo escribiendo su nombre ahí mismo. */
+  $('#bMas1').onclick=()=>{S.sel.clear();S.q='';if(l.recibida)S.fenc[l.id]=null;const it=nuevoItem(Math.max(-1,...items(l).map(x=>x.o))+1);l.items[it.id]=it;S.pleg.delete('g:_sin');cambio(l);pintar();const f=m.querySelector(`[data-i="${CSS.escape(it.id)}"] .tx`);if(f){f.focus();f.scrollIntoView({block:'center'});}};
+  const bg=$('#bGrupoN');if(bg)bg.onclick=()=>{S.sel.clear();editarG(l,'');};
+  $('#bComp').onclick=()=>{if(S.selG.size)return herramienta(l,'compG');S.modal={tipo:'compartir',lid:l.id};pintar();};
   $('#bCopiar').onclick=()=>copiarLista(l);
 }
 function pintarTablero(l){
@@ -850,13 +946,32 @@ function pintarTablero(l){
   $('#bComp').onclick=()=>{S.modal={tipo:'compartir',lid:l.id};pintar();};
   $('#bCopiar').onclick=()=>copiarLista(l);
 }
-/* Títulos de grupo: tocar pliega; mantener tocado selecciona todo el grupo; + agrega una tarea en ese grupo. */
+/* 1.44: nombre del grupo en el mismo título. Enter o tocar por fuera guarda; Esc o vacío deja como estaba (y si era nuevo, no lo crea). */
+const campoG=v=>`<input class="gin" id="gIn" value="${esc(v)}" placeholder="Nombre del grupo" enterkeyhint="done" autocomplete="off">`;
+function editarG(l,gid){S.gEd={lid:l.id,gid};pintar();const i=$('#gIn');if(!i)return;let ya=false;i.focus();alFinal(i);i.scrollIntoView({block:'center'});
+  const fin=(ok,enter)=>{if(ya)return;const v=i.value.trim(),l=L[S.gEd?S.gEd.lid:''],g=l&&gid?(l.grupos||{})[gid]:null;let nuevo=null;
+    if(ok&&l&&v&&!(g&&g.nombre===v)){if(grupos(l).some(x=>x.id!==gid&&(x.nombre||'').toLowerCase()===v.toLowerCase())){toast('Ya hay un grupo con ese nombre');if(enter)return;}
+      else if(g){g.nombre=v;g.t=Date.now();cambio(l);}
+      else if(!gid){nuevo=nuevoGrupo(l,v);ponVG(l,'g',true);ponVG(l,'esc',false);cambio(l);}}
+    ya=true;S.gEd=null;
+    const p=()=>{pintarSuave();if(nuevo){const t=document.querySelector(`#main [data-gt="${CSS.escape(nuevo.id)}"]`);if(t)t.scrollIntoView({block:'center'});}};
+    if(enter){i.blur();p();}else setTimeout(p,200);};
+  i.onblur=()=>fin(true,false);
+  i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();fin(true,true);}else if(e.key==='Escape'){e.preventDefault();fin(false,true);}};}
+const tareasG=(l,gid)=>items(l).filter(it=>lleno(it)&&grupoDe(l,it)===gid).map(it=>it.id);
+/* Seleccionar o soltar un grupo completo: sus tareas entran o salen con él. */
+function elegirGrupo(l,gid){if(S.selG.has(gid)){S.selG.delete(gid);tareasG(l,gid).forEach(x=>S.sel.delete(x));}else{S.selG.add(gid);tareasG(l,gid).forEach(x=>S.sel.add(x));}pintar();}
+/* Títulos de grupo: la flecha o el espacio libre pliegan; el nombre se edita; mantener tocado selecciona el grupo y, con uno seleccionado, tocar otro lo suma o lo quita. */
 function titulosGrupo(l,m){m.querySelectorAll('.gtit').forEach(t=>{const gid=t.dataset.gt;let tm=null;
   const ids=()=>items(l).filter(it=>lleno(it)&&(gid==='_sin'?!grupoDe(l,it):grupoDe(l,it)===gid)).map(it=>it.id);
-  t.onpointerdown=e=>{clearTimeout(tm);tm=setTimeout(()=>{tm=null;S.lpG=Date.now();const v=ids();if(!v.length)return;const todos=v.every(id=>S.sel.has(id));v.forEach(id=>todos?S.sel.delete(id):S.sel.add(id));try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}pintar();},500);};
+  t.onpointerdown=e=>{clearTimeout(tm);if(e.button||e.target.closest('.gin'))return;tm=setTimeout(()=>{tm=null;S.lpG=Date.now();
+    if(gid&&gid!=='_sin'&&!l.recibida&&(S.selG.size||!S.sel.size)){try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}const a=document.activeElement;if(a&&a.blur&&/TEXTAREA|INPUT/.test(a.tagName))a.blur();return elegirGrupo(l,gid);}
+    const v=ids();if(!v.length)return;const todos=v.every(id=>S.sel.has(id));v.forEach(id=>todos?S.sel.delete(id):S.sel.add(id));try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}pintar();},500);};
   t.onpointerup=t.onpointercancel=t.onpointerleave=()=>{clearTimeout(tm);tm=null;};
   t.oncontextmenu=e=>e.preventDefault();
-  t.querySelector('[data-gpl]').onclick=()=>{if(S.lpG&&Date.now()-S.lpG<1500){S.lpG=0;return;}const k='g:'+gid;S.pleg.has(k)?S.pleg.delete(k):S.pleg.add(k);try{localStorage.setItem('listas_pleg',JSON.stringify([...S.pleg]));}catch(e){}pintar();};
+  const nm=t.querySelector('[data-gnm]'),trasLargo=()=>{if(S.lpG&&Date.now()-S.lpG<1500){S.lpG=0;return true;}if(S.selG.size&&gid!=='_sin'){elegirGrupo(l,gid);return true;}return false;};
+  if(nm)nm.onclick=()=>{if(!trasLargo())editarG(l,gid);};
+  t.querySelectorAll('[data-gpl]').forEach(b=>b.onclick=()=>{if(trasLargo())return;const k='g:'+gid;S.pleg.has(k)?S.pleg.delete(k):S.pleg.add(k);try{localStorage.setItem('listas_pleg',JSON.stringify([...S.pleg]));}catch(e){}pintar();});
 });
   m.querySelectorAll('[data-gmas2]').forEach(b=>b.onclick=()=>masEnGrupo(l,b.dataset.gmas2));}
 /* 1.40: + al final de cada grupo: fila vacía en ese grupo, con el teclado abierto. */
@@ -931,7 +1046,7 @@ function ponerEnc(l,iid,v){const it=l.items[iid];if(!it)return;v=(v||'').trim();
 function auto(t){t.style.height='auto';t.style.height=Math.max(t.closest('.tj')?28:t.classList.contains('lx')?32:36,t.scrollHeight+1)+'px';}
 
 function accion(l,iid,a,el){const it=l.items[iid];if(!it)return;
-  if(a==='sel'){S.sel.has(iid)?S.sel.delete(iid):S.sel.add(iid);return pintarFijo(iid);}
+  if(a==='sel'){S.selG.clear();S.sel.has(iid)?S.sel.delete(iid):S.sel.add(iid);return pintarFijo(iid);}
   if(a==='hecho'||a==='cancelado'){if(!lleno(it))return;marcar(l,it,it.est===a?'':a);if(l.auto&&esTab(l))acomodar(l);return pintar();}
   if(a==='cat'){const r=el.getBoundingClientRect();S.modal={tipo:'cat',lid:l.id,iid,x:r.left,y:r.bottom,yt:r.top};return pintar();}
   if(a==='nota')return abrirNota(l,iid);
@@ -947,12 +1062,13 @@ function abrirNota(l,iid){const it=l.items[iid]||{},dest=bloqueada(l)?yo(l):'';c
 /* Tareas por las que pasan las flechas de la nota: las que tienen texto, en el orden de la lista (o del tablero). */
 function vecina(l,iid,d){const v=items(l).filter(lleno);const i=v.findIndex(x=>x.id===iid);return i<0?null:v[i+d]||null;}
 /* Barra de arriba: sin selección solo filtro (y ordenar en tableros); con selección, cuenta para salir, borrar, mover, ✓ y ✕. Quien recibe solo marca. */
-function barraHerr(l){const ns=[...S.sel].filter(id=>l.items[id]).length,rec=l.recibida,tab=esTab(l);
+function barraHerr(l){for(const g of[...S.selG])if(!(l.grupos||{})[g])S.selG.delete(g);const ng=S.selG.size,ns=ng||[...S.sel].filter(id=>l.items[id]).length,rec=l.recibida,tab=esTab(l);
   let h=`<div class="herr${ns?' fija':''}">`;
-  if(ns)h+=`<button class="cuenta" data-h="salir" aria-label="Quitar selección">${SVG.no.replace('<svg','<svg width="18" height="18"')}${ns}</button>`
+  if(ns)h+=`<button class="cuenta" data-h="salir" aria-label="Quitar selección">${SVG.no.replace('<svg','<svg width="18" height="18"')}${ns}${ng?SVG.grupos.replace(/"24" height="24"/,'"16" height="16"'):''}</button>`
     +(rec?'':`<button data-h="borrar" aria-label="Borrar">${SVG.borrar}</button><button data-h="mover" aria-label="Mover">${SVG.mover}</button>`)
     +`<button data-h="hecho" aria-label="Marcar hechas" style="color:var(--ok)">${SVG.ok.replace('<svg','<svg width="24" height="24"')}</button><button data-h="cancelado" aria-label="Marcar canceladas" style="color:var(--no)">${SVG.no.replace('<svg','<svg width="22" height="22"')}</button>`;
-  if(ns&&!rec&&!tab)h+=(grupos(l).length?`<button class="elg" data-h="elegirG">Grupo ${SVG.chev.replace(/20/g,'14')}</button>`:'')+`<button class="masgr" data-h="grupoNuevo" aria-label="Nuevo grupo" title="Nuevo grupo">${SVG.masG.replace(/30/g,'22')}</button>`;
+  if(ng)h+=`<button data-h="compG" aria-label="Compartir grupos" title="Compartir grupos">${SVG.comp}</button>`+(grupos(l).length>1?`<button data-h="subirG" aria-label="Subir grupo" title="Subir grupo">${SVG.flecha.replace(/18/g,'22')}</button><button data-h="bajarG" aria-label="Bajar grupo" title="Bajar grupo"><span style="display:grid;transform:rotate(180deg)">${SVG.flecha.replace(/18/g,'22')}</span></button>`:'');
+  else if(ns&&!rec&&!tab)h+=(grupos(l).length?`<button class="elg" data-h="elegirG">Grupo ${SVG.chev.replace(/20/g,'14')}</button>`:'')+`<button class="masgr" data-h="grupoNuevo" aria-label="Nuevo grupo" title="Nuevo grupo">${SVG.masG.replace(/30/g,'22')}</button>`;
   h+='<span class="sep"></span>';
   if(tab){if(!rec)h+=`<button data-h="auto" class="${l.auto?'on':''}" aria-label="Pendientes arriba">${SVG.filtro}</button>`;h+=`<button data-h="ordenar" aria-label="Ordenar">${SVG.ordenar}</button>`;}
   else if(!ns){const hayG=grupos(l).length>0,v=vg(l);
@@ -972,7 +1088,7 @@ function pintarFijo(id){const f=()=>document.querySelector(`#main [data-i="${CSS
    La fila no se repinta mientras está levantada: el toque pertenece a ese elemento y al quitarlo se perdería. */
 function toqueLargo(l,m){let tm=null,x0=0,y0=0,f0=null,lev=null,arr=null,raton=false;
   const mueve=()=>!l.recibida&&!esTab(l)&&!S.q.trim()&&fEnc(l)==null;
-  const elegir=f=>{S.lp=Date.now();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.add(id);pintarFijo(id);};
+  const elegir=f=>{S.lp=Date.now();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.selG.clear();S.sel.add(id);pintarFijo(id);};
   const suelta=()=>{const a=document.activeElement;if(a&&a.blur&&/TEXTAREA|INPUT/.test(a.tagName))a.blur();};
   const levantar=f=>{clearTimeout(tm);tm=null;const ll=lleno(l.items[f.dataset.i]||{});if(!ll&&!mueve())return;try{navigator.vibrate&&navigator.vibrate(25);}catch(_){}
     if(!mueve()){suelta();return elegir(f);}
@@ -992,8 +1108,8 @@ function toqueLargo(l,m){let tm=null,x0=0,y0=0,f0=null,lev=null,arr=null,raton=f
   if(!m._tm){m._tm=1;m.addEventListener('touchmove',e=>{if(m._alzada())e.preventDefault();},{passive:false});m.addEventListener('touchend',e=>{if((m._alzada()||(S.lp&&Date.now()-S.lp<300))&&e.cancelable)e.preventDefault();},{passive:false});}
   m._l=l; if(m._tl)return; m._tl=1;
   m.addEventListener('click',e=>{const l=m._l;if(!l||S.vista!=='lista')return;if(S.lp&&Date.now()-S.lp<1500){S.lp=0;e.preventDefault();e.stopPropagation();return;}S.lp=0;
-    if(!S.sel.size)return;const f=e.target.closest('[data-i]');if(!f||e.target.closest('.sel'))return;
-    e.preventDefault();e.stopPropagation();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);pintarFijo(id);},true);}
+    if(!haySel())return;const f=e.target.closest('[data-i]');if(!f||e.target.closest('.sel'))return;
+    e.preventDefault();e.stopPropagation();const id=f.dataset.i;if(!lleno(l.items[id]||{}))return;S.selG.clear();S.sel.has(id)?S.sel.delete(id):S.sel.add(id);pintarFijo(id);},true);}
 function herramienta(l,h){
   if(h==='salir'){S.sel.clear();return pintar();}
   if(h==='grupos'){S.modal={tipo:'grupos',lid:l.id};return pintar();}
@@ -1012,8 +1128,14 @@ function herramienta(l,h){
     if(!fuera.length)return toast('No hay hechas ni canceladas');quitarItems(l,fuera.map(it=>it.id));
     return toast(fuera.length+(fuera.length===1?' quitada':' quitadas'),'Deshacer',()=>deshacer(l));}
   if(h==='deshacer'){if(!(S.desh[l.id]||[]).length)return toast('Nada para deshacer');return deshacer(l);}
+  if(S.selG.size){const gs=grupos(l).filter(g=>S.selG.has(g.id)).map(g=>g.id);
+    if(h==='compG'){S.modal={tipo:'compartirG',lid:l.id,gs};return pintar();}
+    if(h==='subirG'||h==='bajarG'){const a=grupos(l).map(g=>g.id),d=h==='subirG'?-1:1,k=gs.map(g=>a.indexOf(g)).sort((x,y)=>(x-y)*-d);if(k.some(i=>!a[i+d]))return toast(d<0?'Ya está de primero':'Ya está de último');
+      for(const i of k)[a[i],a[i+d]]=[a[i+d],a[i]];a.forEach((id,i)=>{const g=l.grupos[id];if(g.o!==i){g.o=i;g.t=Date.now();}});cambio(l);pintar();const t=document.querySelector(`#main [data-gt="${CSS.escape(gs[0])}"]`);if(t)t.scrollIntoView({block:'nearest'});return;}
+    if(h==='borrar'){const n=gs.length,ids=items(l).filter(it=>gs.includes(grupoDe(l,it))).map(it=>it.id),nt=ids.filter(id=>lleno(l.items[id])).length;S.sel.clear();quitarItems(l,ids,gs);
+      return toast((n===1?'Grupo borrado':n+' grupos borrados')+(nt?' con '+nt+(nt===1?' tarea':' tareas'):''),'Deshacer',()=>deshacer(l));}}
   const sel=[...S.sel].filter(id=>l.items[id]);
-  if(!sel.length)return toast('Selecciona ítems con el círculo');
+  if(!sel.length&&!(h==='mover'&&S.selG.size))return toast(S.selG.size?'El grupo no tiene tareas':'Selecciona ítems con el círculo');
   if(h==='borrar'){S.sel.clear();quitarItems(l,sel);
     toast(sel.length+(sel.length===1?' borrado':' borrados'),'Deshacer',()=>deshacer(l));return;}
   if(h==='hecho'||h==='cancelado'){const todos=sel.every(id=>l.items[id].est===h);
@@ -1021,15 +1143,17 @@ function herramienta(l,h){
   if(h==='mover'){S.modal={tipo:'mover',lid:l.id};pintar();}
 }
 /* 1.26: borrar en bloque y la escoba guardan lo quitado y el orden de antes; el botón Deshacer los devuelve, del último al primero (solo en esta sesión). */
-function quitarItems(l,ids){const orden=items(l).map(it=>it.id),copia=ids.map(id=>l.items[id]).filter(Boolean),ahora=Date.now();
+function quitarItems(l,ids,gs){const orden=items(l).map(it=>it.id),copia=ids.map(id=>l.items[id]).filter(Boolean),ahora=Date.now();
   for(const it of copia){delete l.items[it.id];l.quit=l.quit||{};l.quit[it.id]=ahora;}
-  (S.desh[l.id]=S.desh[l.id]||[]).push({orden,copia});if(S.desh[l.id].length>20)S.desh[l.id].shift();
+  const gr=(gs||[]).map(g=>l.grupos[g]).filter(Boolean);for(const g of gr){delete l.grupos[g.id];l.quit=l.quit||{};l.quit[g.id]=ahora;}
+  (S.desh[l.id]=S.desh[l.id]||[]).push({orden,copia,gr});if(S.desh[l.id].length>20)S.desh[l.id].shift();
   if(!esTab(l))renumerar(l,items(l));cambio(l);pintar();}
-function deshacer(l){const p=(S.desh[l.id]||[]).pop();if(!p)return;const ahora=Date.now();
+function deshacer(l){const p=(S.desh[l.id]||[]).pop();if(!p)return;const ahora=Date.now()+1;
+  for(const g of p.gr||[]){l.grupos=l.grupos||{};if(l.grupos[g.id])continue;g.t=ahora;l.grupos[g.id]=g;if(l.quit)delete l.quit[g.id];}
   for(const it of p.copia){if(l.items[it.id])continue;it.t=ahora;l.items[it.id]=it;if(l.quit)delete l.quit[it.id];}
   const pos=new Map(p.orden.map((id,i)=>[id,i]));const todos=Object.values(l.items);
   if(!esTab(l))renumerar(l,todos.slice().sort((a,b)=>(pos.has(a.id)?pos.get(a.id):1e6+a.o)-(pos.has(b.id)?pos.get(b.id):1e6+b.o)));
-  cambio(l);pintar();toast(p.copia.length+(p.copia.length===1?' recuperada':' recuperadas'));}
+  cambio(l);pintar();const n=p.copia.filter(lleno).length;toast((p.gr||[]).length?(p.gr.length===1?'Grupo recuperado':p.gr.length+' grupos recuperados'):n+(n===1?' recuperada':' recuperadas'));}
 /* Pendientes arriba, luego hechas, al final canceladas y los espacios vacíos (en tableros, dentro de cada sección). */
 function acomodar(l){const r=e=>e==='hecho'?1:e==='cancelado'?2:0;
   const g=arr=>[...arr.filter(lleno).sort((a,b)=>r(a.est)-r(b.est)||a.o-b.o),...arr.filter(x=>!lleno(x))];
@@ -1081,6 +1205,7 @@ function otrasNotas(l,it,md){const zs=[];let h='';const sec=(t,n,u)=>{if(!notaLl
   if(!l.recibida&&(it.reg||[]).length)h+=`<div class="otra"><h4>Registro</h4><div class="reg">${it.reg.slice().reverse().map(g=>`${ENOMBRE[g.e]||g.e} · ${esc(nomU(l,g.u))} · ${new Date(g.t).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}`).join('<br>')}</div></div>`;
   S.zOtras=zs;return h;}
 const LINK=/(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+)/gi;
+const nomParc=(l,p)=>p.gs.map(g=>((l.grupos||{})[g]||{nombre:'(grupo borrado)'}).nombre||'Sin nombre').join(' · ');
 function pintarCapa(){
   const tenia=!!document.activeElement&&document.activeElement.id==='gNom';
   const c=$('#capa'), md=S.modal; let h='';
@@ -1099,7 +1224,7 @@ function pintarCapa(){
   else if(md&&md.tipo==='mover'){
     const otras=Object.values(L).filter(x=>!x.borrada&&x.id!==md.lid).sort((a,b)=>(b.t||0)-(a.t||0));
     const lo=L[md.lid];
-    h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Mover ${S.sel.size} a…</span><span class="ic"></span></div><div class="cuerpo">`
+    h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Mover ${S.selG.size?(S.selG.size===1?'el grupo':S.selG.size+' grupos'):S.sel.size} a…</span><span class="ic"></span></div><div class="cuerpo">`
       +(esTab(lo)?secs(lo).map(sc=>`<button class="opc" data-ms="${esc(sc.id)}">Sección: ${esc(sc.nombre||'Sin nombre')}</button>`).join(''):'')
       +otras.map(x=>`<button class="opc" data-mv="${esc(x.id)}">${esTab(x)?`<span class="tipo-t">${SVG.tab}</span>`:''}${esc(x.nombre||'Sin nombre')}</button>`).join('')+`<button class="opc" data-mv="" style="color:var(--acento)">+ ${esTab(lo)?'Tablero nuevo':'Lista nueva'}</button></div></div>`;}
   else if(md&&md.tipo==='elegirG'){const l=L[md.lid],gu=grupoUnico(l);
@@ -1118,7 +1243,16 @@ function pintarCapa(){
           +`<button class="opc" data-cp="copia">Enviar solo una copia<small>Texto de la lista, sin sincronizar.</small></button>`
           +`<button class="opc" data-cp="dejar" style="color:var(--no)">${l.recibida?'Salir de la lista compartida<small>Te quedas con tu copia; ya no ves los cambios.</small>':'Dejar de compartir<small>La otra persona se queda con su copia, sin cambios nuevos.</small>'}</button>`
          :`<button class="opc" data-cp="juntos">Trabajar juntos<small>Envías un enlace: la otra persona trabaja solo esta lista y ambos ven los cambios.</small></button>`
-          +`<button class="opc" data-cp="copia">Enviar solo una copia<small>Texto de la lista, sin sincronizar.</small></button>`)+`</div></div>`;}
+          +`<button class="opc" data-cp="copia">Enviar solo una copia<small>Texto de la lista, sin sincronizar.</small></button>`)
+      +(parcs(l).length?`<h4 class="sth">Grupos compartidos</h4>`+parcs(l).map(p=>`<button class="opc" data-cpg="${esc(p.id)}">${esc(nomParc(l,p))}<small>${S.estC[p.id]&&S.estC[p.id].err?'Sin sincronizar: '+esc(S.estC[p.id].err):'Enviar el enlace otra vez o dejar de compartir'}</small></button>`).join('')
+        :!l.recibida&&!esTab(l)&&grupos(l).length?`<p style="color:var(--gris);font-size:13px;margin:12px 2px 0">Para compartir solo un grupo, mantén tocado su nombre.</p>`:'')+`</div></div>`;}
+  else if(md&&md.tipo==='compartirG'){const l=L[md.lid],p=parcs(l).find(p=>canon(p.gs.slice().sort())===canon(md.gs.slice().sort())),ec=p&&S.estC[p.id];
+    h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar aria-label="Cerrar">${SVG.xG}</button><span class="t">Compartir ${md.gs.length===1?'grupo':md.gs.length+' grupos'}</span><span class="ic"></span></div><div class="cuerpo"><p style="margin:0 2px 8px;color:var(--acento);font-weight:700">${esc(nomParc(l,p||{gs:md.gs}))}</p>`
+      +(ec&&ec.err?`<div class="aviso">No se pudo sincronizar: ${esc(ec.err)}.</div>`:'')
+      +(p?`<button class="opc" data-cg="copiar">Copiar el enlace</button><button class="opc" data-cg="enlace">Enviar el enlace otra vez</button>`
+         :`<button class="opc" data-cg="juntos">Trabajar juntos<small>Envías un enlace: la otra persona ve y trabaja solo ${md.gs.length===1?'este grupo':'estos grupos'}, no el resto de la lista.</small></button>`)
+      +`<button class="opc" data-cg="copia">Enviar solo una copia<small>Texto, sin sincronizar.</small></button>`
+      +(p?`<button class="opc" data-cg="dejar" style="color:var(--no)">Dejar de compartir<small>La otra persona se queda con su copia, sin cambios nuevos.</small></button>`:'')+`</div></div>`;}
   else if(md&&md.tipo==='opcLista'){
     const l=L[md.lid];
     h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">${esc(l.nombre||'Sin nombre')}</span><span class="ic"></span></div><div class="cuerpo">`
@@ -1132,7 +1266,7 @@ function pintarCapa(){
     h=`<div class="fondo"></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar>${SVG.xG}</button><span class="t">Grupos${md.asignar?' · '+S.sel.size+' seleccionada'+(S.sel.size===1?'':'s'):''}</span><span class="ic"></span></div><div class="cuerpo">`
       +`<div class="nuevoG"><input class="campo" id="gNom" value="${esc(md.nom||'')}" placeholder="Nombre del grupo nuevo" enterkeyhint="done" autocomplete="off"><button class="ok2" id="gOk" aria-label="Crear grupo">${SVG.okG.replace(/30/g,'26')}</button></div>`
       +grupos(l).map(g=>`<div class="lgr" data-g="${esc(g.id)}"><button class="pc" data-gcol aria-label="Cambiar color"><span class="pto" style="background:${colorG(g.c)}"></span></button><input value="${esc(g.nombre)}" data-gnom placeholder="Sin nombre">${md.asignar?`<button class="btn" data-gas style="min-height:38px">Poner aquí</button>`:`<button class="qg" data-gq aria-label="Borrar grupo">${SVG.borrar}</button>`}</div>`).join('')
-      +(grupos(l).length&&!md.asignar?`<p style="color:var(--gris);font-size:13px;margin:12px 2px 0">Toca el color para cambiarlo. Para poner tareas en un grupo, selecciónalas (toque largo) y elige el grupo arriba.</p>`:'')+`</div></div>`;}
+      +(grupos(l).length&&!md.asignar?`<p style="color:var(--gris);font-size:13px;margin:12px 2px 0">Toca el color para cambiarlo. Para poner tareas en un grupo, selecciónalas (toque largo) y elige el grupo arriba. En la lista: toca el nombre para editarlo; mantenlo tocado para mover, borrar o compartir el grupo.</p>`:'')+`</div></div>`;}
   else if(md&&md.tipo==='fenc'){const l=L[md.lid],act=fEnc(l),ns=[...new Set(items(l).filter(lleno).map(it=>(it.enc||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
     const cu=v=>items(l).filter(it=>lleno(it)&&(it.enc||'')===v).length;
     h=`<div class="fondo" data-cerrar></div><div class="hojaV"><div class="cab"><button class="ic x" data-cerrar aria-label="Cerrar">${SVG.xG}</button><span class="t">Ver tareas de…</span><span class="ic"></span></div><div class="cuerpo">`
@@ -1195,21 +1329,28 @@ function pintarCapa(){
   if(md.tipo==='elegirG')c.querySelectorAll('[data-eg]').forEach(b=>b.onclick=()=>{const l=L[md.lid],g=b.dataset.eg,ya=grupoUnico(l)===g;S.modal=null;asignarGrupo(l,ya?'':g);});
   if(md.tipo==='ordenar')c.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{S.modal=null;ordenar(L[md.lid],b.dataset.oc);});
   if(md.tipo==='compartir')c.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>compartir(L[md.lid],b.dataset.cp));
+  if(md.tipo==='compartir')c.querySelectorAll('[data-cpg]').forEach(b=>b.onclick=()=>{const l=L[md.lid];S.modal={tipo:'compartirG',lid:l.id,gs:l.parc[b.dataset.cpg].gs.slice()};pintar();});
+  if(md.tipo==='compartirG')c.querySelectorAll('[data-cg]').forEach(b=>b.onclick=()=>compartirG(L[md.lid],md.gs,b.dataset.cg));
   if(md.tipo==='opcLista')c.querySelectorAll('[data-ol]').forEach(b=>b.onclick=()=>{const l=L[md.lid];
     if(b.dataset.ol==='abrir'){S.modal=null;S.vista='lista';S.lista=l.id;return pintar();}
     l.borrada=true;l.t=Date.now();cambio(l);S.modal=null;pintar();toast('Lista borrada','Deshacer',()=>{l.borrada=false;l.t=Date.now();cambio(l);pintar();});});
 }
-function moverA(origen,destino){const lo=L[origen];const sel=[...S.sel].filter(id=>lo.items[id]);
+function moverA(origen,destino){const lo=L[origen],gs=grupos(lo).filter(g=>S.selG.has(g.id));if(gs.length)S.sel=Object.assign(new Set(items(lo).filter(it=>gs.some(g=>g.id===grupoDe(lo,it))&&lleno(it)).map(it=>it.id)),{clear:S.sel.clear});const sel=[...S.sel].filter(id=>lo.items[id]);
   let ld=destino?L[destino]:(esTab(lo)?nuevoTablero(0):nuevaLista('',0));
   const secD=esTab(ld)?((secs(ld)[0])||nuevaSec(ld,'')).id:null;
   const llenos=items(ld).filter(lleno),vacios=items(ld).filter(it=>!lleno(it));const ahora=Date.now();
   const mov=sel.map(id=>{const it=Object.assign({},lo.items[id],{t:ahora});if(secD)it.sec=secD;else delete it.sec;delete lo.items[id];lo.quit=lo.quit||{};lo.quit[id]=ahora;return it;});
+  /* 1.44: un grupo se mueve con su nombre; si allá hay uno igual, se junta con ese. Los tableros no tienen grupos. */
+  for(const g of gs){const n=(g.nombre||'').trim().toLowerCase(),ig=secD?null:grupos(ld).find(x=>(x.nombre||'').trim().toLowerCase()===n)||nuevoGrupo(ld,g.nombre||'');
+    for(const it of mov)if(it.g===g.id){if(ig)it.g=ig.id;else delete it.g;}
+    for(const it of items(lo))if(it.g===g.id){delete it.g;it.t=ahora;}delete lo.grupos[g.id];lo.quit=lo.quit||{};lo.quit[g.id]=ahora;}
+  if(gs.length&&!secD){ponVG(ld,'g',true);ponVG(ld,'esc',false);}
   for(const it of mov){ld.items[it.id]=it;if(lleno(it))anotar(ld,it,'nuevo');}
   if(secD){for(const it of mov)it.o=-1e9+it.o;ordenTab(ld);}else renumerar(ld,[...llenos,...mov,...vacios]);
   if(!destino&&!secD)agregarVacios(ld,Math.max(0,10-mov.length));
   S.sel.clear();cambio(lo);cambio(ld);S.modal=null;
   if(!destino){S.lista=ld.id;S.foco='nombre';}
-  pintar();toast(mov.length+' movido'+(mov.length===1?'':'s')+' a «'+(ld.nombre||'lista nueva')+'»');}
+  pintar();toast(gs.length?(gs.length===1?'Grupo movido':gs.length+' grupos movidos')+' a «'+(ld.nombre||'lista nueva')+'»':mov.length+' movido'+(mov.length===1?'':'s')+' a «'+(ld.nombre||'lista nueva')+'»');}
 function comprimir(file){return new Promise(res=>{const u=URL.createObjectURL(file);const im=new Image();
   im.onload=()=>{const k=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);
     cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.72));};
@@ -1218,7 +1359,7 @@ function comprimir(file){return new Promise(res=>{const u=URL.createObjectURL(fi
 /* ---------- Compartir ---------- */
 function enlace(c){return location.origin+location.pathname+'#u='+c.id+'.'+c.key+'.'+c.tok;}
 /* 1.21: el enlace compartido va solo (sin «Lista …:» delante), para que «Copiar» dé un enlace que se pueda pegar en el navegador. */
-async function enviarEnlace(l){const u=enlace(l.comp);try{if(navigator.share){await navigator.share({title:'Lista «'+(l.nombre||'Lista')+'»',url:u});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+async function enviarEnlace(l,p){const u=enlace(p||l.comp);try{if(navigator.share){await navigator.share({title:'Lista «'+((p||l).nombre||'Lista')+'»',url:u});return;}}catch(e){if(e&&e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(u);toast('Enlace copiado: pégalo en WhatsApp');}catch(e){open('https://wa.me/?text='+encodeURIComponent(u),'_blank');}}
 async function enviar(titulo,texto){try{if(navigator.share){await navigator.share({title:titulo,text:texto});return;}}catch(e){if(e&&e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(texto);toast('Copiado: pégalo en WhatsApp');}catch(e){open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');}}
@@ -1250,7 +1391,7 @@ async function compartir(l,op){
 }
 async function abrirEnlace(){const m=decodeURIComponent(location.hash).match(/^#u=([\w-]+)\.([\w-]+)\.(\w+)/);if(!m){if(/^#u=/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search);toast('Ese enlace llegó cortado: pide que lo envíen otra vez');}return;}
   history.replaceState(null,'',location.pathname+location.search);
-  const[_,id,key,tok]=m; let l=Object.values(L).find(x=>x.comp&&x.comp.id===id);
+  const[_,id,key,tok]=m; let l=Object.values(L).find(x=>(x.comp&&x.comp.id===id)||(!x.recibida&&(x.parc||{})[id]));
   if(l&&!l.recibida)setTimeout(()=>toast('Esta lista es tuya: el enlace es para la otra persona'),300);
   if(!l){l={id:'r-'+id.slice(0,12),nombre:'Cargando…',t:0,creada:new Date().toISOString(),items:{},quit:{},recibida:true,parts:{},comp:{id,key,tok,mia:false,uid:nid()}};L[l.id]=l;guardar();}
   S.vista='lista';S.lista=l.id;}
@@ -1299,7 +1440,9 @@ addEventListener('beforeunload',guardarYa);
 /* 1.40: cada 5 s pregunta a GitHub si la lista compartida cambió (con ETag: si no cambió responde 304 y no gasta cupo).
    Tu lista: si cambió, se une sola. Quien recibe: sale el punto rojo en Actualizar (al abrir o volver a la app se une sola). */
 setInterval(async()=>{if(demo||document.visibilityState!=='visible'||ocupado||!navigator.onLine)return;
-  for(const l of Object.values(L)){if(!l.comp||l.comp.revocada||l.borrada)continue;
+  for(const l of Object.values(L)){if(l.borrada)continue;
+    for(const p of parcs(l)){try{if(await hayNuevo(l,p)){sincronizar();return;}}catch(e){}}
+    if(!l.comp||l.comp.revocada)continue;
     try{if(await hayNuevo(l)){if(l.recibida){if(!S.nuevo[l.id]){S.nuevo[l.id]=true;ponAct(l);}await avisoPrevio(l);}else{sincronizar();break;}}}catch(e){}}},5000);
 addEventListener('hashchange',async()=>{if(/^#u=/.test(decodeURIComponent(location.hash))){await abrirEnlace();temaAuto();pintar();sincronizar();}});
 
